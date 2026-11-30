@@ -1,0 +1,46 @@
+# Secrets
+.env
+*.env.local
+*.pem
+*.key
+secrets/
+
+# Java / Maven / Gradle
+backend/target/
+backend/build/
+.gradle/
+*.class
+*.jar
+*.log
+
+# Flutter / Dart
+app/.dart_tool/
+app/.flutter-plugins
+app/.flutter-plugins-dependencies
+app/.packages
+app/build/
+app/.idea/
+app/android/key.properties
+*.jks
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Raw / large open data (keep only import reports)
+data-pipeline/raw/
+data-pipeline/cleaned/
+*.csv.zip
+
+# DB volumes
+mysql-data/
+db-data/
+
+# IDE / OS
+.idea/
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
+Thumbs.db
