@@ -59,3 +59,6 @@ mysql -u root -p truth_files < database/schema.sql
 - [docs/API.md](docs/API.md)
 - [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)
 - [docs/USER_GUIDE.md](docs/USER_GUIDE.md)
+
+- [CLAUDE.md](CLAUDE.md)（給 Claude Code 的專案說明）
+- [docs/UI_DESIGN.md](docs/UI_DESIGN.md)（介面設計規格）
