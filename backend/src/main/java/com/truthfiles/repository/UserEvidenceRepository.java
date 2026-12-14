@@ -1,0 +1,35 @@
+package com.truthfiles.repository;
+
+import com.truthfiles.dto.EvidenceDto;
+import com.truthfiles.entity.UserEvidence;
+import java.util.List;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+public interface UserEvidenceRepository extends JpaRepository<UserEvidence, Long> {
+
+    boolean existsByProgressIdAndCaseEvidenceId(Long progressId, Long caseEvidenceId);
+
+    long countByProgressId(Long progressId);
+
+    /** 證據背包（對應 queries.sql #3）。 */
+    @Query("""
+            select new com.truthfiles.dto.EvidenceDto(ce.id, e.name, e.category, e.description, e.imageUrl,
+                   ce.foundLocation, ue.collectedAt)
+            from UserEvidence ue
+            join CaseEvidence ce on ce.id = ue.caseEvidenceId
+            join Evidence e on e.id = ce.evidenceId
+            where ue.progressId = :progressId
+            order by ue.collectedAt, ce.displayOrder, ce.id
+            """)
+    List<EvidenceDto> findInventory(@Param("progressId") Long progressId);
+
+    /** 玩家已取得的關鍵證據分數總和（計分用）。 */
+    @Query("""
+            select coalesce(sum(ce.points), 0)
+            from UserEvidence ue join CaseEvidence ce on ce.id = ue.caseEvidenceId
+            where ue.progressId = :progressId and ce.keyEvidence = true
+            """)
+    Long sumKeyEvidencePoints(@Param("progressId") Long progressId);
+}

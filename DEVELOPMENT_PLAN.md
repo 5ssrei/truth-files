@@ -6,17 +6,18 @@
 - 目錄結構、README、.gitignore、.env.example
 - 文件骨架（API／部署／使用說明標示為待補）
 
-## Phase 2：MySQL 與 ER Diagram ✅（SQL 語法尚待在實際 MySQL 8 驗證，見下）
+## Phase 2：MySQL 與 ER Diagram ✅（已於 MySQL 8.4.13 實際驗證，2026-12-15）
 - `database/schema.sql`：17 張資料表、主外鍵、索引
 - `database/queries.sql`：JOIN、GROUP BY、COUNT、AVG、ORDER BY、排行榜、Transaction 範例
 - `docs/ERD.md`：Mermaid ER Diagram
 
-## Phase 3：Spring Boot 後端 ⬜
+## Phase 3：Spring Boot 後端 ✅（2026-12-15，24 個測試通過，詳見 docs/PHASE3_PROGRESS.md）
 - 套件：controller / service / repository / dto / entity / config / security
 - JWT 登入、BCrypt 密碼雜湊
 - 案件、嫌疑犯、證據、調查、對話、指認、計分、排行榜 API
 - 以 DTO 過濾，`case_solutions` 與 `case_suspects.secret_notes` 不外洩
-- 單元與整合測試（Testcontainers 或本機 MySQL）
+- 單元與整合測試（Testcontainers MySQL 8.4）
+- AI 對話／分析端點先回 501，於 Phase 6 實作
 
 ## Phase 4：Flutter APP ⬜
 - 深藍／黑／金主題、繁體中文

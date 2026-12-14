@@ -1,0 +1,78 @@
+package com.truthfiles.repository;
+
+import com.truthfiles.dto.TrafficStatsDto;
+import java.sql.Timestamp;
+import java.time.LocalDateTime;
+import java.util.List;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Repository;
+
+/** 公開交通事故統計（對應 queries.sql #13–#17）。 */
+@Repository
+public class TrafficStatsRepository {
+
+    private final JdbcTemplate jdbc;
+
+    public TrafficStatsRepository(JdbcTemplate jdbc) {
+        this.jdbc = jdbc;
+    }
+
+    public record Totals(long totalRows, LocalDateTime earliest, LocalDateTime latest) {}
+
+    public Totals totals() {
+        return jdbc.queryForObject(
+                "SELECT COUNT(*) AS total_rows, MIN(occurred_at) AS earliest, MAX(occurred_at) AS latest "
+                        + "FROM open_traffic_accidents",
+                (rs, i) -> new Totals(rs.getLong("total_rows"), toLdt(rs.getTimestamp("earliest")),
+                        toLdt(rs.getTimestamp("latest"))));
+    }
+
+    public List<TrafficStatsDto.YearClass> byYear() {
+        return jdbc.query("""
+                SELECT occurred_year, accident_class, COUNT(*) AS accidents,
+                       COALESCE(SUM(death_count), 0) AS deaths, COALESCE(SUM(injury_count), 0) AS injuries
+                FROM open_traffic_accidents
+                GROUP BY occurred_year, accident_class
+                ORDER BY occurred_year, accident_class
+                """, (rs, i) -> new TrafficStatsDto.YearClass(rs.getInt("occurred_year"),
+                rs.getString("accident_class"), rs.getLong("accidents"), rs.getLong("deaths"),
+                rs.getLong("injuries")));
+    }
+
+    public List<TrafficStatsDto.County> byCounty() {
+        return jdbc.query("""
+                SELECT county, COUNT(*) AS accidents,
+                       ROUND(AVG(death_count + injury_count), 3) AS avg_casualty
+                FROM open_traffic_accidents
+                WHERE county IS NOT NULL
+                GROUP BY county
+                ORDER BY accidents DESC
+                """, (rs, i) -> new TrafficStatsDto.County(rs.getString("county"), rs.getLong("accidents"),
+                rs.getBigDecimal("avg_casualty")));
+    }
+
+    public List<TrafficStatsDto.Hour> byHour() {
+        return jdbc.query("""
+                SELECT occurred_hour, COUNT(*) AS accidents
+                FROM open_traffic_accidents
+                GROUP BY occurred_hour
+                ORDER BY occurred_hour
+                """, (rs, i) -> new TrafficStatsDto.Hour(rs.getInt("occurred_hour"), rs.getLong("accidents")));
+    }
+
+    public List<TrafficStatsDto.Cause> topCauses(int limit) {
+        return jdbc.query("""
+                SELECT primary_cause, COUNT(*) AS accidents
+                FROM open_traffic_accidents
+                WHERE primary_cause IS NOT NULL
+                GROUP BY primary_cause
+                ORDER BY accidents DESC
+                LIMIT ?
+                """, (rs, i) -> new TrafficStatsDto.Cause(rs.getString("primary_cause"), rs.getLong("accidents")),
+                limit);
+    }
+
+    private static LocalDateTime toLdt(Timestamp ts) {
+        return ts == null ? null : ts.toLocalDateTime();
+    }
+}

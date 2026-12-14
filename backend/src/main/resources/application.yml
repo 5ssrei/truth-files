@@ -1,0 +1,35 @@
+# 機密值一律來自環境變數或專案根目錄的 .env（已列入 .gitignore）
+spring:
+  config:
+    import:
+      - optional:file:.env[.properties]
+      - optional:file:../.env[.properties]
+  application:
+    name: truth-files
+  datasource:
+    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3307}/${MYSQL_DATABASE:truth_files}?useUnicode=true&characterEncoding=utf8&connectionTimeZone=Asia/Taipei
+    username: ${MYSQL_USER:truth_user}
+    password: ${MYSQL_PASSWORD:}
+  jpa:
+    # 資料表由 database/schema.sql 建立，Hibernate 不自動改動結構
+    hibernate:
+      ddl-auto: none
+    open-in-view: false
+    properties:
+      hibernate.jdbc.time_zone: Asia/Taipei
+
+server:
+  port: ${SERVER_PORT:8080}
+  error:
+    include-message: never
+    include-stacktrace: never
+
+app:
+  jwt:
+    secret: ${JWT_SECRET:}
+    expire-minutes: ${JWT_EXPIRE_MINUTES:720}
+  game:
+    base-score: 500
+    hint-penalty: 50
+    wrong-accusation-penalty: 100
+    max-attempts: 3
