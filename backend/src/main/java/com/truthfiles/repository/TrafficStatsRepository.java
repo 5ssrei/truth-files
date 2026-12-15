@@ -72,6 +72,34 @@ public class TrafficStatsRepository {
                 limit);
     }
 
+    /** 資料版本：成功匯入批次的數量與最後一筆（快取是否需要重算）。 */
+    public String dataVersion() {
+        return jdbc.queryForObject(
+                "SELECT CONCAT(COUNT(*), ':', COALESCE(MAX(batch_id), 0), ':', COALESCE(MAX(finished_at), '')) "
+                        + "FROM data_import_batches WHERE status = 'SUCCESS'", String.class);
+    }
+
+    /** 已成功匯入的資料集（來源、授權與顯名聲明）。 */
+    public List<TrafficStatsDto.Source> sources() {
+        return jdbc.query("""
+                SELECT dataset_name, source_agency, source_url, license_name, license_url
+                FROM data_import_batches
+                WHERE status = 'SUCCESS'
+                GROUP BY dataset_name, source_agency, source_url, license_name, license_url
+                ORDER BY MIN(batch_id)
+                """, (rs, i) -> {
+            String dataset = rs.getString("dataset_name");
+            String agency = rs.getString("source_agency");
+            String licenseUrl = rs.getString("license_url") == null ? "https://data.gov.tw/license" : rs.getString("license_url");
+            return new TrafficStatsDto.Source(dataset, agency, rs.getString("source_url"),
+                    rs.getString("license_name"), licenseUrl, List.of(
+                            agency + " " + dataset,
+                            "此開放資料依政府資料開放授權條款 (Open Government Data License) 進行公眾釋出，"
+                                    + "使用者於遵守本條款各項規定之前提下，得利用之。",
+                            "政府資料開放授權條款：" + licenseUrl));
+        });
+    }
+
     private static LocalDateTime toLdt(Timestamp ts) {
         return ts == null ? null : ts.toLocalDateTime();
     }

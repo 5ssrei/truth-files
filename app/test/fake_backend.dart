@@ -10,6 +10,40 @@ class FakeBackend {
   };
   final requests = <http.Request>[];
   bool offline = false;
+  bool statsDown = false;
+
+  // ---- 交通統計（測試用的小數字，不是真實資料）----
+  final trafficStats = <String, dynamic>{
+    'totalRows': 1234,
+    'earliest': '2025-01-01T00:05:00',
+    'latest': '2025-12-31T23:59:00',
+    'byYear': [
+      {'year': 2025, 'accidentClass': 'A1', 'accidents': 4, 'deaths': 5, 'injuries': 1},
+      {'year': 2025, 'accidentClass': 'A2', 'accidents': 1230, 'deaths': 0, 'injuries': 1500},
+    ],
+    'byCounty': [
+      {'county': '測試市', 'accidents': 1000, 'avgCasualty': 1.2},
+      {'county': '範例縣', 'accidents': 234, 'avgCasualty': 1.1},
+    ],
+    'byHour': [
+      for (var h = 0; h < 24; h++) {'hour': h, 'accidents': h == 17 ? 200 : 40},
+    ],
+    'topCauses': [
+      {'cause': '測試肇因甲', 'accidents': 600},
+      {'cause': '測試肇因乙', 'accidents': 300},
+    ],
+    'sources': [
+      {
+        'datasetName': '測試資料集',
+        'agency': '內政部警政署',
+        'sourceUrl': 'https://data.gov.tw/dataset/0',
+        'licenseName': '政府資料開放授權條款－第1版',
+        'licenseUrl': 'https://data.gov.tw/license',
+        'attribution': ['內政部警政署 測試資料集', '此開放資料依政府資料開放授權條款 (Open Government Data License) 進行公眾釋出，使用者於遵守本條款各項規定之前提下，得利用之。', '政府資料開放授權條款：https://data.gov.tw/license'],
+      },
+    ],
+    'computedAt': '2026-12-15T10:00:00',
+  };
 
   static const validToken = 'token-holmes';
 
@@ -178,6 +212,9 @@ class FakeBackend {
             return _json([
               if (status == 'SOLVED') {'rank': 1, 'displayName': '福爾摩斯', 'score': score, 'hintsUsed': hintsUsed, 'completedAt': null},
             ]);
+          case ('GET', '/stats/traffic'):
+            if (statsDown) return _error(500, '統計暫時無法使用');
+            return _json(trafficStats);
           case ('GET', '/leaderboard'):
             return _json([
               {'rank': 1, 'userId': 1, 'displayName': '福爾摩斯', 'totalScore': 700, 'casesSolved': 1, 'totalHints': 1},

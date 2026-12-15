@@ -316,8 +316,9 @@ CREATE TABLE open_traffic_accidents (
   UNIQUE KEY uk_oa_hash (record_hash),
   KEY idx_oa_batch (batch_id),
   KEY idx_oa_time (occurred_at),
-  KEY idx_oa_year_class (occurred_year, accident_class),
-  KEY idx_oa_county_year (county, occurred_year),
+  -- 覆蓋索引（Phase 8）：統計查詢只讀索引、不回表（queries.sql #14、#15）
+  KEY idx_oa_year_class (occurred_year, accident_class, death_count, injury_count),
+  KEY idx_oa_county_year (county, occurred_year, death_count, injury_count),
   KEY idx_oa_cause (primary_cause),
   KEY idx_oa_hour (occurred_hour),
   CONSTRAINT fk_oa_batch FOREIGN KEY (batch_id) REFERENCES data_import_batches(batch_id) ON DELETE RESTRICT

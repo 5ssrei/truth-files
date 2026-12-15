@@ -13,6 +13,10 @@ public interface UserEvidenceRepository extends JpaRepository<UserEvidence, Long
 
     long countByProgressId(Long progressId);
 
+    /** 已取得的案件證據 ID（搜查時一次查出，取代逐件 exists 查詢）。 */
+    @Query("select ue.caseEvidenceId from UserEvidence ue where ue.progressId = :progressId")
+    java.util.Set<Long> findCaseEvidenceIdsByProgressId(@Param("progressId") Long progressId);
+
     /** 證據背包（對應 queries.sql #3）。 */
     @Query("""
             select new com.truthfiles.dto.EvidenceDto(ce.id, e.name, e.category, e.description, e.imageUrl,

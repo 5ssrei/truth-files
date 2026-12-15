@@ -1,6 +1,7 @@
 import '../models/auth_models.dart';
 import '../models/case_models.dart';
 import '../models/game_models.dart';
+import '../models/stats_models.dart';
 import 'api_client.dart';
 
 class AuthApi {
@@ -37,6 +38,10 @@ class CaseApi {
 
   Future<List<LeaderboardEntry>> leaderboard() async =>
       [for (final j in await _api.get('/leaderboard') as List) LeaderboardEntry.fromJson(j as Map<String, dynamic>)];
+
+  /// 警政署交通事故公開資料統計（含來源與顯名聲明，不需登入）。
+  Future<TrafficStats> trafficStats() async =>
+      TrafficStats.fromJson(await _api.get('/stats/traffic') as Map<String, dynamic>);
 }
 
 class GameApi {

@@ -26,7 +26,12 @@
 | GET | /api/progress/{pid}/analyze | 是 | 剩餘分析次數 `{analysesLeft}` |
 | GET | /api/leaderboard | 否 | 全站排行；`?caseId=1` 為單一案件排行；`limit` 1–100 |
 | GET | /api/me | 是 | 個人資料與遊戲紀錄 |
-| GET | /api/stats/traffic | 否 | 交通事故統計（年度／縣市／時段／肇因） |
+| GET | /api/stats/traffic | 否 | 交通事故統計（年度／縣市／時段／肇因），附資料來源與顯名聲明 |
+
+### 交通統計回應（`/api/stats/traffic`）
+- `totalRows`、`earliest`、`latest`、`byYear[]`（year、accidentClass、accidents、deaths、injuries）、`byCounty[]`（county、accidents、avgCasualty）、`byHour[]`（hour、accidents）、`topCauses[]`（前 10：cause、accidents）。
+- `sources[]`：datasetName、agency、sourceUrl、licenseName、licenseUrl、`attribution`（顯名聲明，每行一個字串）。**顯示這些統計時必須同時顯示 attribution**（政府資料開放授權條款）。
+- `computedAt`：統計計算時間。結果快取在後端記憶體，匯入新批次後下一次請求會自動重算。
 
 ## 遊戲規則（後端實作）
 - 分數 = 500 + 已取得關鍵證據分數 − 50 × 提示次數 − 100 × 先前錯誤指認次數，限制在 0～案件 max_score。

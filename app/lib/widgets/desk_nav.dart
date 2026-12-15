@@ -10,11 +10,12 @@ class DeskDestination {
   final IconData icon;
 }
 
-/// 導覽項目：首頁／案件／排行榜／我的。
+/// 導覽項目：首頁／案件／排行榜／交通檔案／我的。
 const deskDestinations = [
   DeskDestination('首頁', Icons.home_outlined),
   DeskDestination('案件', Icons.folder_open_outlined),
   DeskDestination('排行榜', Icons.emoji_events_outlined),
+  DeskDestination('交通檔案', Icons.bar_chart_outlined),
   DeskDestination('我的', Icons.person_outline),
 ];
 
