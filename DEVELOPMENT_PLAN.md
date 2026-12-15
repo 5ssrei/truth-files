@@ -41,8 +41,10 @@
 - 產出匯入報告（讀取／寫入／重複／拒絕筆數）
 - 不使用重複或合成資料湊數；若真實資料不足 20 萬，如實回報
 
-## Phase 8：整合與效能測試 ⬜
+## Phase 8：整合與效能測試 ✅（2026-12-15，見 docs/PHASE8_PROGRESS.md）
 - 端對端流程測試、API 負載測試、統計查詢 EXPLAIN 與索引驗證
+- 統計 API 快取與顯名聲明；APP「交通檔案」頁
+- 未達標：50 人同一秒同時登入時，開案 P95 > 500 ms（BCrypt 與單機 CPU 限制）
 
 ## Phase 9：Docker、VM 部署與文件 ⬜
 - docker-compose（db、backend、可選 phpMyAdmin）

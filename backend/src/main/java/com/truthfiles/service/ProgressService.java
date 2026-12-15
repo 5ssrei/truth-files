@@ -87,9 +87,8 @@ public class ProgressService {
 
         logRepo.save(new InvestigationLog(p.getId(), ActionType.VISIT_LOCATION, null, null, loc));
 
-        List<CaseEvidence> fresh = atLocation.stream()
-                .filter(ce -> !userEvidenceRepo.existsByProgressIdAndCaseEvidenceId(p.getId(), ce.getId()))
-                .toList();
+        var alreadyHave = userEvidenceRepo.findCaseEvidenceIdsByProgressId(p.getId());
+        List<CaseEvidence> fresh = atLocation.stream().filter(ce -> !alreadyHave.contains(ce.getId())).toList();
         Map<Long, Evidence> evidenceById = evidenceRepo
                 .findAllById(fresh.stream().map(CaseEvidence::getEvidenceId).toList()).stream()
                 .collect(Collectors.toMap(Evidence::getId, Function.identity()));
@@ -102,7 +101,7 @@ public class ProgressService {
             collected.add(new EvidenceDto(ce.getId(), e.getName(), e.getCategory(), e.getDescription(),
                     e.getImageUrl(), ce.getFoundLocation(), ue.getCollectedAt()));
         }
-        return new InvestigateResponse(loc, collected, userEvidenceRepo.countByProgressId(p.getId()));
+        return new InvestigateResponse(loc, collected, alreadyHave.size() + collected.size());
     }
 
     @Transactional(readOnly = true)

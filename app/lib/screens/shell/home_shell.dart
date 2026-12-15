@@ -7,6 +7,7 @@ import '../cases/cases_screen.dart';
 import '../home/home_screen.dart';
 import '../leaderboard/leaderboard_screen.dart';
 import '../profile/profile_screen.dart';
+import '../stats/traffic_stats_screen.dart';
 
 /// 登入後主框架：手機底部導覽列，平板（≥ 840）左側導覽欄。
 class HomeShell extends StatefulWidget {
@@ -18,15 +19,21 @@ class HomeShell extends StatefulWidget {
 
 class _HomeShellState extends State<HomeShell> {
   int _index = 0;
+  // 分頁第一次打開時才建立（例如交通統計不會在登入時就向後端查詢）
+  final _visited = <int>{0};
 
-  void _go(int i) => setState(() => _index = i);
+  void _go(int i) => setState(() {
+        _index = i;
+        _visited.add(i);
+      });
 
   @override
   Widget build(BuildContext context) {
     final pages = [
-      HomeScreen(onOpenCases: () => _go(1), onOpenJournal: () => _go(3)),
+      HomeScreen(onOpenCases: () => _go(1), onOpenJournal: () => _go(4)),
       const CasesScreen(),
       const LeaderboardScreen(),
+      const TrafficStatsScreen(),
       const ProfileScreen(),
     ];
     return LayoutBuilder(builder: (context, c) {
@@ -34,7 +41,9 @@ class _HomeShellState extends State<HomeShell> {
       final body = DeskBackground(
         child: SafeArea(
           bottom: false,
-          child: IndexedStack(index: _index, children: pages),
+          child: IndexedStack(index: _index, children: [
+            for (var i = 0; i < pages.length; i++) _visited.contains(i) ? pages[i] : const SizedBox.shrink(),
+          ]),
         ),
       );
       if (tablet) {
