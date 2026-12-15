@@ -5,6 +5,8 @@ import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -88,6 +90,18 @@ class SecurityWebTest {
         mvc.perform(post("/api/progress/1/investigate").header("Authorization", "Bearer " + jwt.createToken(user(7L)))
                         .contentType(MediaType.APPLICATION_JSON).content("{\"location\":\"\"}"))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void corsAllowsLocalFlutterWebButNotOtherOrigins() throws Exception {
+        mvc.perform(options("/api/me").header("Origin", "http://localhost:54321")
+                        .header("Access-Control-Request-Method", "GET")
+                        .header("Access-Control-Request-Headers", "authorization"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Access-Control-Allow-Origin", "http://localhost:54321"));
+        mvc.perform(options("/api/me").header("Origin", "https://evil.example.com")
+                        .header("Access-Control-Request-Method", "GET"))
+                .andExpect(status().isForbidden());
     }
 
     private static User user(Long id) throws Exception {
