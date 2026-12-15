@@ -15,7 +15,11 @@ import '../../widgets/desk_background.dart';
 import '../../widgets/evidence_slot.dart';
 import '../../widgets/scene_card.dart';
 import '../../widgets/sticky_note.dart';
+import '../../models/case_models.dart';
+import '../../widgets/polaroid.dart';
 import 'accuse_screen.dart';
+import 'analysis_dialog.dart';
+import 'interrogation_screen.dart';
 import 'game_dialogs.dart';
 import 'result_screen.dart';
 
@@ -87,6 +91,13 @@ class _InvestigationViewState extends State<_InvestigationView> {
     replace ? Navigator.of(context).pushReplacement(route) : Navigator.of(context).push(route);
   }
 
+  void _interrogate(Suspect s) {
+    final game = context.read<GameController>();
+    Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => ChangeNotifierProvider.value(value: game, child: InterrogationScreen(suspect: s)),
+    ));
+  }
+
   void _boardTapEvidence(int id) => setState(() => _selectedEvidence = _selectedEvidence == id ? null : id);
 
   void _boardTapSuspect(int suspectId) {
@@ -150,6 +161,7 @@ class _InvestigationViewState extends State<_InvestigationView> {
 
       final searchTab = _SearchTab(caseCode: detail.caseCode, searching: _searching, onSearch: p.inProgress ? _search : null);
       const bagTab = _InventoryTab();
+      final suspectsTab = _SuspectsTab(onTap: _interrogate);
       final boardTab = _BoardTab(
         selected: _selectedEvidence,
         onEvidenceTap: _boardTapEvidence,
@@ -167,16 +179,29 @@ class _InvestigationViewState extends State<_InvestigationView> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     SizedBox(
-                      width: 400,
-                      child: ListView(
-                        padding: const EdgeInsets.all(16),
-                        children: [
-                          _sectionTitle('現場調查'),
-                          searchTab.buildList(context, game),
-                          const SizedBox(height: 20),
-                          _sectionTitle('證據背包'),
-                          bagTab,
-                        ],
+                      width: 420,
+                      child: DefaultTabController(
+                        length: 3,
+                        child: Column(children: [
+                          TabBar(
+                            key: const Key('side-tabs'),
+                            labelColor: AppColors.gold,
+                            unselectedLabelColor: AppColors.paper.withValues(alpha: 0.6),
+                            indicatorColor: AppColors.gold,
+                            tabs: [
+                              const Tab(text: '現場調查'),
+                              const Tab(text: '審問'),
+                              Tab(text: '證據 ${game.inventory.length}/${game.totalEvidence}'),
+                            ],
+                          ),
+                          Expanded(
+                            child: TabBarView(children: [
+                              ListView(padding: const EdgeInsets.all(16), children: [searchTab.buildList(context, game)]),
+                              ListView(padding: const EdgeInsets.all(16), children: [suspectsTab]),
+                              ListView(padding: const EdgeInsets.all(16), children: const [bagTab]),
+                            ]),
+                          ),
+                        ]),
                       ),
                     ),
                     Expanded(child: SingleChildScrollView(padding: const EdgeInsets.all(16), child: boardTab)),
@@ -188,7 +213,7 @@ class _InvestigationViewState extends State<_InvestigationView> {
         );
       }
       return DefaultTabController(
-        length: 3,
+        length: 4,
         child: Scaffold(
           appBar: AppBar(
             title: Text(detail.title, overflow: TextOverflow.ellipsis),
@@ -199,6 +224,7 @@ class _InvestigationViewState extends State<_InvestigationView> {
               indicatorColor: AppColors.gold,
               tabs: [
                 const Tab(text: '現場調查'),
+                const Tab(text: '審問'),
                 Tab(text: '證據 ${game.inventory.length}/${game.totalEvidence}'),
                 const Tab(text: '線索牆'),
               ],
@@ -210,6 +236,7 @@ class _InvestigationViewState extends State<_InvestigationView> {
               Expanded(
                 child: TabBarView(children: [
                   ListView(padding: const EdgeInsets.all(16), children: [searchTab.buildList(context, game)]),
+                  ListView(padding: const EdgeInsets.all(16), children: [suspectsTab]),
                   ListView(padding: const EdgeInsets.all(16), children: const [bagTab]),
                   SingleChildScrollView(padding: const EdgeInsets.all(12), child: boardTab),
                 ]),
@@ -221,10 +248,6 @@ class _InvestigationViewState extends State<_InvestigationView> {
     });
   }
 
-  static Widget _sectionTitle(String t) => Padding(
-        padding: const EdgeInsets.only(bottom: 10),
-        child: Text(t, style: AppFonts.typewriter(const TextStyle(color: AppColors.gold, fontSize: 17))),
-      );
 }
 
 class _SearchTab {
@@ -260,9 +283,19 @@ class _InventoryTab extends StatelessWidget {
   Widget build(BuildContext context) {
     final game = context.watch<GameController>();
     final empty = (game.totalEvidence - game.inventory.length).clamp(0, 99);
+    final canAnalyze = game.inventory.length >= 2 && (game.progress?.inProgress ?? false);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: GoldButton(
+            key: const Key('analysis-button'),
+            label: 'AI 證據分析',
+            icon: Icons.biotech_outlined,
+            onPressed: canAnalyze ? () => showAnalysisDialog(context) : null,
+          ),
+        ),
         if (game.inventory.isEmpty)
           const Padding(
             padding: EdgeInsets.only(bottom: 12),
@@ -288,6 +321,41 @@ class _InventoryTab extends StatelessWidget {
         'TESTIMONY' => Icons.record_voice_over_outlined,
         _ => Icons.search,
       };
+}
+
+class _SuspectsTab extends StatelessWidget {
+  const _SuspectsTab({required this.onTap});
+
+  final ValueChanged<Suspect> onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final game = context.watch<GameController>();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('點照片進入審問室。嫌疑犯只知道自己的事，也只會對你已掌握的證據有反應。',
+            style: AppFonts.serif(TextStyle(color: AppColors.paper.withValues(alpha: 0.8), fontSize: 13))),
+        const SizedBox(height: 12),
+        Wrap(
+          spacing: 14,
+          runSpacing: 14,
+          children: [
+            for (final (i, s) in game.suspects.indexed)
+              Polaroid(
+                key: Key('interrogate-${s.caseSuspectId}'),
+                name: s.name,
+                imageAsset: s.assetPath,
+                caption: s.relationToVictim,
+                width: 120,
+                rotation: i.isEven ? -0.03 : 0.03,
+                onTap: () => onTap(s),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
 }
 
 class _BoardTab extends StatelessWidget {
@@ -316,9 +384,6 @@ class _BoardTab extends StatelessWidget {
           onEvidenceTap: onEvidenceTap,
           onSuspectTap: onSuspectTap,
         ),
-        const SizedBox(height: 8),
-        Text('AI 矛盾分析將於 Phase 6 開放。',
-            style: AppFonts.serif(TextStyle(color: AppColors.paper.withValues(alpha: 0.5), fontSize: 12))),
       ],
     );
   }

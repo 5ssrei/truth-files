@@ -20,6 +20,8 @@ import com.truthfiles.entity.User;
 import com.truthfiles.security.JwtAuthFilter;
 import com.truthfiles.security.JwtService;
 import com.truthfiles.service.AccusationService;
+import com.truthfiles.service.AnalysisService;
+import com.truthfiles.service.DialogueService;
 import com.truthfiles.service.CaseService;
 import com.truthfiles.service.ProgressService;
 import com.truthfiles.service.UserService;
@@ -49,6 +51,8 @@ class SecurityWebTest {
     @MockitoBean ProgressService progressService;
     @MockitoBean AccusationService accusationService;
     @MockitoBean UserService userService;
+    @MockitoBean DialogueService dialogueService;
+    @MockitoBean AnalysisService analysisService;
 
     @Test
     void publicCaseListNeedsNoToken() throws Exception {
@@ -80,9 +84,18 @@ class SecurityWebTest {
     }
 
     @Test
-    void aiEndpointsAreNotImplementedYet() throws Exception {
-        mvc.perform(post("/api/progress/1/dialogue").header("Authorization", "Bearer " + jwt.createToken(user(7L))))
-                .andExpect(status().isNotImplemented());
+    void aiEndpointsNeedTokenAndValidInput() throws Exception {
+        mvc.perform(post("/api/progress/1/dialogue").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"caseSuspectId\":1,\"message\":\"hi\"}")).andExpect(status().isUnauthorized());
+        String bearer = "Bearer " + jwt.createToken(user(7L));
+        mvc.perform(post("/api/progress/1/dialogue").header("Authorization", bearer).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"caseSuspectId\":1,\"message\":\"" + "問".repeat(201) + "\"}")).andExpect(status().isBadRequest());
+        mvc.perform(post("/api/progress/1/dialogue").header("Authorization", bearer).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"caseSuspectId\":1,\"message\":\"  \"}")).andExpect(status().isBadRequest());
+        mvc.perform(post("/api/progress/1/analyze").header("Authorization", bearer).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"caseEvidenceIds\":[1]}")).andExpect(status().isBadRequest());
+        mvc.perform(post("/api/progress/1/analyze").header("Authorization", bearer).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"caseEvidenceIds\":[1,2,3,4]}")).andExpect(status().isBadRequest());
     }
 
     @Test

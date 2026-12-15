@@ -78,4 +78,22 @@ class GameApi {
 
   Future<List<CaseRankEntry>> caseLeaderboard(int caseId) async =>
       [for (final j in await _api.get('/leaderboard?caseId=$caseId&limit=10') as List) CaseRankEntry.fromJson(j as Map<String, dynamic>)];
+
+  // ---- AI（Phase 6）：AI 只在後端呼叫，APP 不持有任何 AI Key ----
+
+  Future<DialogueHistory> dialogueHistory(int progressId, int caseSuspectId) async =>
+      DialogueHistory.fromJson(await _api.get('/progress/$progressId/dialogue/$caseSuspectId'));
+
+  Future<DialogueTurn> talk(int progressId, int caseSuspectId, String message, {int? presentedEvidenceId}) async =>
+      DialogueTurn.fromJson(await _api.post('/progress/$progressId/dialogue', {
+        'caseSuspectId': caseSuspectId,
+        'message': message,
+        'presentedEvidenceId': ?presentedEvidenceId,
+      }));
+
+  Future<AnalysisResult> analyze(int progressId, List<int> caseEvidenceIds) async =>
+      AnalysisResult.fromJson(await _api.post('/progress/$progressId/analyze', {'caseEvidenceIds': caseEvidenceIds}));
+
+  Future<int> analysesLeft(int progressId) async =>
+      ((await _api.get('/progress/$progressId/analyze') as Map<String, dynamic>)['analysesLeft'] as num).toInt();
 }

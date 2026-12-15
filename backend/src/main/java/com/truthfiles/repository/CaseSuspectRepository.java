@@ -21,4 +21,6 @@ public interface CaseSuspectRepository extends JpaRepository<CaseSuspect, Long> 
     List<SuspectDto> findPublicByCaseId(@Param("caseId") Long caseId);
 
     Optional<CaseSuspect> findByIdAndCaseId(Long id, Long caseId);
+
+    List<CaseSuspect> findByCaseIdOrderByDisplayOrderAscIdAsc(Long caseId);
 }

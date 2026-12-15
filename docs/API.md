@@ -1,6 +1,6 @@
 # REST API
 
-> 狀態：Phase 3 完成，Phase 5 新增 hints／solution（2026-12-15）。AI 相關端點（dialogue／analyze）於 Phase 6 實作，目前回傳 501。
+> 狀態：Phase 3 完成，Phase 5 新增 hints／solution（2026-12-15）。Phase 6 新增 AI 端點（Gemini，只在後端呼叫）。
 > Base URL：`http://<host>:8080/api`。需登入的端點請帶 `Authorization: Bearer <token>`。
 > 錯誤格式一律為 `{"status":404,"error":"Not Found","message":"找不到案件","timestamp":"..."}`。
 
@@ -20,8 +20,10 @@
 | GET | /api/progress/{pid}/hints | 是 | 已使用過的提示（依使用順序） |
 | POST | /api/progress/{pid}/accuse | 是 | `{caseSuspectId,reasoning}` 指認兇手（Transaction + 列鎖定） |
 | GET | /api/progress/{pid}/solution | 是 | 破案後重新查看解答；未破案（含 FAILED）回 409 |
-| POST | /api/progress/{pid}/dialogue | 是 | AI 嫌疑犯對話（Phase 6，目前 501） |
-| POST | /api/progress/{pid}/analyze | 是 | AI 證據分析（Phase 6，目前 501） |
+| POST | /api/progress/{pid}/dialogue | 是 | AI 審問 `{caseSuspectId,message(≤200字),presentedEvidenceId?}` → `{question,reply,questionsLeft}` |
+| GET | /api/progress/{pid}/dialogue/{caseSuspectId} | 是 | 與該嫌疑犯的對話紀錄 `{messages[],questionsLeft}`（只含 PLAYER／SUSPECT） |
+| POST | /api/progress/{pid}/analyze | 是 | AI 證據分析 `{caseEvidenceIds:[2～3 件已取得證據]}` → `{analysis,analysesLeft}`，不扣分 |
+| GET | /api/progress/{pid}/analyze | 是 | 剩餘分析次數 `{analysesLeft}` |
 | GET | /api/leaderboard | 否 | 全站排行；`?caseId=1` 為單一案件排行；`limit` 1–100 |
 | GET | /api/me | 是 | 個人資料與遊戲紀錄 |
 | GET | /api/stats/traffic | 否 | 交通事故統計（年度／縣市／時段／肇因） |
@@ -34,3 +36,9 @@
 
 ## 狀態碼
 200／201 成功、400 參數錯誤、401 未登入或 token 無效、404 不存在、409 狀態衝突、501 尚未實作。
+
+## AI 規則（Phase 6）
+- AI 錯誤碼：400 出示／分析未取得的證據、404 不是本案嫌疑犯、409 案件已結束、429 次數用完、503 AI 暫時無法使用（不扣次數、不寫入紀錄）。
+- 嫌疑犯的 prompt 只含：該嫌疑犯自己的設定、案件公開資訊、玩家「已取得」的證據；證據分析的 prompt 完全不含機密與解答。
+- 後端驗證每則 AI 輸出：不得自稱 AI／洩漏設定、兇手不得認罪、任何人不得斷定兇手、不得提到未取得的證據或機密時間金額。違規時重新生成一次，仍違規改用固定回覆；被擋紀錄存為 SYSTEM 訊息，不回傳 APP。
+- 用量：每則嫌疑犯回覆的 tokens 存在 dialogue_messages.tokens_used；審問與分析都寫入 investigation_logs。

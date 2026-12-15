@@ -20,6 +20,13 @@ class FakeBackend {
   int hintsUsed = 0;
   int attempts = 0;
   final collected = <int>{};
+
+  // ---- AI（模擬，不連外）----
+  bool aiDown = false;
+  int questionLimit = 3;
+  int analysesLeft = 2;
+  final dialogues = <int, List<Map<String, dynamic>>>{};
+  int _msgId = 0;
   final hintTexts = ['提示一：看看地板。', '提示二：監視器時間有缺口。'];
   final locationEvidence = <String, List<Map<String, dynamic>>>{
     '畫廊大廳': [
@@ -138,6 +145,35 @@ class FakeBackend {
           case ('GET', '/progress/1/solution'):
             if (status != 'SOLVED') return _error(409, '案件尚未破案');
             return _json(_solution);
+          case ('POST', '/progress/1/dialogue'):
+            if (status != 'IN_PROGRESS') return _error(409, '此案件已結束');
+            final b = body();
+            final sid = b['caseSuspectId'] as int;
+            final log = dialogues.putIfAbsent(sid, () => []);
+            final asked = log.where((m) => m['sender'] == 'PLAYER').length;
+            if (asked >= questionLimit) return _error(429, '對這位嫌疑犯的審問次數已用完');
+            final ev = b['presentedEvidenceId'] as int?;
+            if (ev != null && !collected.contains(ev)) return _error(400, '只能出示已取得的證據');
+            if (aiDown) return _error(503, 'AI 暫時無法使用，請稍後再試');
+            final evName = ev == null ? null : locationEvidence.values.expand((l) => l).firstWhere((e) => e['caseEvidenceId'] == ev)['name'];
+            final q = {'messageId': ++_msgId, 'sender': 'PLAYER', 'content': '${evName == null ? '' : '〔出示證據：$evName〕'}${b['message']}', 'createdAt': null};
+            final a = {'messageId': ++_msgId, 'sender': 'SUSPECT', 'content': evName == null ? '我那晚一直在家。' : '那個……$evName我不清楚。', 'createdAt': null};
+            log.addAll([q, a]);
+            return _json({'question': q, 'reply': a, 'questionsLeft': questionLimit - asked - 1});
+          case ('GET', final p) when p.startsWith('/progress/1/dialogue/'):
+            final sid = int.parse(p.split('/').last);
+            final log = dialogues[sid] ?? [];
+            return _json({'caseSuspectId': sid, 'messages': log,
+                'questionsLeft': questionLimit - log.where((m) => m['sender'] == 'PLAYER').length});
+          case ('GET', '/progress/1/analyze'):
+            return _json({'analysesLeft': analysesLeft});
+          case ('POST', '/progress/1/analyze'):
+            final ids = (body()['caseEvidenceIds'] as List).cast<int>();
+            if (ids.any((i) => !collected.contains(i))) return _error(400, '只能分析已取得的證據');
+            if (analysesLeft <= 0) return _error(429, '本案的 AI 分析次數已用完');
+            if (aiDown) return _error(503, 'AI 暫時無法使用，請稍後再試');
+            analysesLeft--;
+            return _json({'caseEvidenceIds': ids, 'analysis': '鞋印與相框的位置互相矛盾。', 'analysesLeft': analysesLeft});
           case ('GET', '/leaderboard') when req.url.queryParameters.containsKey('caseId'):
             return _json([
               if (status == 'SOLVED') {'rank': 1, 'displayName': '福爾摩斯', 'score': score, 'hintsUsed': hintsUsed, 'completedAt': null},

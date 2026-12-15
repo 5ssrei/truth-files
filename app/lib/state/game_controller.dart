@@ -88,6 +88,18 @@ class GameController extends ChangeNotifier {
 
   Future<List<CaseRankEntry>> caseLeaderboard() => _gameApi.caseLeaderboard(caseId);
 
+  // ---- AI 審問與證據分析 ----
+
+  Future<DialogueHistory> dialogueHistory(int caseSuspectId) =>
+      _gameApi.dialogueHistory(progress!.progressId, caseSuspectId);
+
+  Future<DialogueTurn> talk(int caseSuspectId, String message, {int? presentedEvidenceId}) =>
+      _gameApi.talk(progress!.progressId, caseSuspectId, message, presentedEvidenceId: presentedEvidenceId);
+
+  Future<int> analysesLeft() => _gameApi.analysesLeft(progress!.progressId);
+
+  Future<AnalysisResult> analyze(List<int> caseEvidenceIds) => _gameApi.analyze(progress!.progressId, caseEvidenceIds);
+
   void toggleLink(int evidenceId, int suspectId) {
     final link = (evidenceId: evidenceId, suspectId: suspectId);
     if (!links.remove(link)) links.add(link);

@@ -19,4 +19,13 @@ public interface CaseEvidenceRepository extends JpaRepository<CaseEvidence, Long
             order by min(ce.displayOrder), ce.foundLocation
             """)
     List<LocationDto> findLocations(@Param("caseId") Long caseId);
+
+    /** 本案全部證據的文字（AI 驗證用，僅後端）。 */
+    @Query("""
+            select new com.truthfiles.ai.EvidenceFact(ce.id, e.name, e.description)
+            from CaseEvidence ce join Evidence e on e.id = ce.evidenceId
+            where ce.caseId = :caseId
+            order by ce.displayOrder, ce.id
+            """)
+    List<com.truthfiles.ai.EvidenceFact> findFactsByCaseId(@Param("caseId") Long caseId);
 }
