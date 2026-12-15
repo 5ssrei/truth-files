@@ -17,6 +17,12 @@ class CaseAssets {
       '公司辦公室': 'office',
       '林家': 'home',
     },
+    'TF-002': {
+      '資料室（現場）': 'archive',
+      '研究中心大門': 'gate',
+      '評審辦公室': 'office',
+      '許文心住處': 'home',
+    },
   };
 
   static String? scene(String caseCode, String location) {

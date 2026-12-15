@@ -1,6 +1,6 @@
 # ER Diagram
 
-共 17 張資料表。對應學校要求的 16 張表，另新增 `user_evidence`（玩家證據背包），因為 `case_evidence` 只描述案件設定，無法記錄個別玩家取得了什麼。
+共 19 張資料表。對應學校要求的 16 張表，另新增 `user_evidence`（玩家證據背包），因為 `case_evidence` 只描述案件設定，無法記錄個別玩家取得了什麼；Phase 9 新增 `case_data_checks`（案件的警政資料庫查證題）與 `user_data_checks`（玩家的查證紀錄）。
 
 ```mermaid
 erDiagram
@@ -25,6 +25,10 @@ erDiagram
     user_case_progress ||--o{ accusations : accuses
     case_suspects ||--o{ accusations : "accused"
     data_import_batches ||--o{ open_traffic_accidents : imports
+    cases ||--o{ case_data_checks : "data checks"
+    case_evidence ||--o| case_data_checks : "unlocked by"
+    user_case_progress ||--o{ user_data_checks : answers
+    case_data_checks ||--o{ user_data_checks : "answered as"
 
     users { bigint user_id PK  varchar username UK  varchar email UK  varchar password_hash  enum role }
     cases { bigint case_id PK  varchar case_code UK  varchar title  tinyint difficulty  enum status }
@@ -43,6 +47,8 @@ erDiagram
     accusations { bigint accusation_id PK  bigint progress_id FK  bigint accused_case_suspect_id FK  bool is_correct }
     data_import_batches { bigint batch_id PK  varchar license_name  char file_sha256 UK  int rows_inserted }
     open_traffic_accidents { bigint accident_id PK  bigint batch_id FK  char record_hash UK  datetime occurred_at  varchar county }
+    case_data_checks { bigint case_data_check_id PK  bigint case_id FK  tinyint check_order  enum answer_type  json query_spec  bigint unlock_case_evidence_id FK_UK }
+    user_data_checks { bigint progress_id PK_FK  bigint case_data_check_id PK_FK  int attempts  varchar solved_answer }
 ```
 
 ## 設計重點
@@ -52,4 +58,5 @@ erDiagram
 - **去重**：`open_traffic_accidents.record_hash` 唯一鍵；`data_import_batches.file_sha256` 唯一，避免同一檔案重複匯入。
 - **來源追溯**：每筆事故資料保存 `batch_id`、`source_row_no`、`source_record_id`，批次保存來源網址與授權。
 - **索引**：外鍵欄位、排行榜（`case_id,status,score`）、統計（年度／縣市／時段／肇因）皆有索引。
+- **查證答案不存表**：`case_data_checks.query_spec` 只存「怎麼算」（統計方式＋條件，機密不輸出），答案在玩家送出時由後端即時從 `open_traffic_accidents` 計算；`case_evidence.obtained_by` 區分搜查（INVESTIGATE）與查證（DATA_CHECK）取得的證據。
 - **刪除策略**：玩家與案件資料以 CASCADE 清除；主檔被引用時 RESTRICT，避免誤刪。

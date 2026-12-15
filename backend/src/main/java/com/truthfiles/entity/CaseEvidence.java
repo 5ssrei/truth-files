@@ -26,6 +26,9 @@ public class CaseEvidence {
     private Integer points;
     @Column(name = "display_order", nullable = false)
     private Integer displayOrder;
+    @jakarta.persistence.Enumerated(jakarta.persistence.EnumType.STRING)
+    @Column(name = "obtained_by", nullable = false)
+    private EvidenceSource obtainedBy = EvidenceSource.INVESTIGATE;
 
     protected CaseEvidence() {}
 
@@ -38,4 +41,5 @@ public class CaseEvidence {
     public boolean isRedHerring() { return redHerring; }
     public Integer getPoints() { return points; }
     public Integer getDisplayOrder() { return displayOrder; }
+    public EvidenceSource getObtainedBy() { return obtainedBy; }
 }

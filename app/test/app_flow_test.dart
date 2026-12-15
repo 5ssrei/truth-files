@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:truth_files/api/api_client.dart';
 import 'package:truth_files/app.dart';
 import 'package:truth_files/screens/shell/home_shell.dart';
+import 'package:truth_files/state/guide_prefs.dart';
 import 'package:truth_files/state/token_storage.dart';
 import 'package:truth_files/theme/app_fonts.dart';
 import 'package:truth_files/widgets/desk_nav.dart';
@@ -13,7 +14,8 @@ import 'fake_backend.dart';
 const phone = Size(390, 844);
 const tablet = Size(1194, 834);
 
-Future<FakeBackend> pumpApp(WidgetTester tester, {Size size = phone, String? storedToken}) async {
+/// guidePrefs 預設「已看過遊戲說明」，既有流程測試不會被說明視窗擋住；說明本身另有測試。
+Future<FakeBackend> pumpApp(WidgetTester tester, {Size size = phone, String? storedToken, GuidePrefs? guidePrefs}) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
@@ -23,6 +25,7 @@ Future<FakeBackend> pumpApp(WidgetTester tester, {Size size = phone, String? sto
   await tester.pumpWidget(TruthFilesApp(
     api: ApiClient(baseUrl: 'http://test/api', client: backend.client),
     storage: MemoryTokenStorage(storedToken),
+    prefs: guidePrefs ?? MemoryGuidePrefs(guideSeen: true),
   ));
   await tester.pumpAndSettle();
   return backend;
@@ -115,15 +118,19 @@ void main() {
     expect(find.byType(DeskNavBar), findsNothing);
   });
 
-  testWidgets('case file shows suspects as placeholder polaroids (phone & tablet, no overflow)', (tester) async {
+  testWidgets('case file shows suspects and the victim photo as polaroids (phone & tablet, no overflow)', (tester) async {
     for (final size in [phone, tablet]) {
       await pumpApp(tester, size: size, storedToken: FakeBackend.validToken);
       await tester.tap(find.text('雨夜畫廊').first);
       await tester.pumpAndSettle();
       expect(find.text('未結案'), findsWidgets);
-      // 4 名嫌疑犯＋1 張死者照片，正式圖尚未提供，全部為佔位圖
+      // 4 名嫌疑犯（假後端沒有給頭像 → 佔位圖）＋1 張死者照片（TF-001 已有正式圖 c001_victim.webp）
       expect(find.byType(Polaroid), findsNWidgets(5));
-      expect(find.byType(PlaceholderPortrait), findsNWidgets(5));
+      expect(find.byType(PlaceholderPortrait), findsNWidgets(4));
+      expect(
+          find.byWidgetPredicate((w) =>
+              w is Image && w.image is AssetImage && (w.image as AssetImage).assetName == 'assets/characters/c001_victim.webp'),
+          findsOneWidget);
       expect(tester.takeException(), isNull);
     }
   });

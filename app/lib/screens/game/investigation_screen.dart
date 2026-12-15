@@ -22,6 +22,7 @@ import 'analysis_dialog.dart';
 import 'interrogation_screen.dart';
 import 'game_dialogs.dart';
 import 'result_screen.dart';
+import '../police_db/data_checks_tab.dart';
 
 /// 調查主畫面：現場調查、證據背包、線索牆、提示、指認。
 /// 手機用分頁切換；平板左側為調查＋背包，右側為線索牆。
@@ -33,7 +34,9 @@ class InvestigationScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ChangeNotifierProvider(
-      create: (ctx) => GameController(caseId: caseId, caseApi: ctx.read<CaseApi>(), gameApi: ctx.read<GameApi>())..load(),
+      create: (ctx) => GameController(
+          caseId: caseId, caseApi: ctx.read<CaseApi>(), gameApi: ctx.read<GameApi>(), policeDbApi: ctx.read<PoliceDbApi>())
+        ..load(),
       child: const _InvestigationView(),
     );
   }
@@ -78,6 +81,11 @@ class _InvestigationViewState extends State<_InvestigationView> {
 
   Future<void> _accuse() async {
     final game = context.read<GameController>();
+    final checks = game.dataChecks;
+    if (game.dataChecksPending && checks != null) {
+      _toast('還缺少關鍵查證：請先到「警政資料庫」完成查證任務（已完成 ${checks.completed}／${checks.total}）');
+      return;
+    }
     final ended = await Navigator.of(context).push<bool>(MaterialPageRoute(
       builder: (_) => ChangeNotifierProvider.value(value: game, child: const AccuseScreen()),
     ));
@@ -161,6 +169,7 @@ class _InvestigationViewState extends State<_InvestigationView> {
 
       final searchTab = _SearchTab(caseCode: detail.caseCode, searching: _searching, onSearch: p.inProgress ? _search : null);
       const bagTab = _InventoryTab();
+      final hasDb = detail.dataChecks > 0;
       final suspectsTab = _SuspectsTab(onTap: _interrogate);
       final boardTab = _BoardTab(
         selected: _selectedEvidence,
@@ -181,7 +190,7 @@ class _InvestigationViewState extends State<_InvestigationView> {
                     SizedBox(
                       width: 420,
                       child: DefaultTabController(
-                        length: 3,
+                        length: hasDb ? 4 : 3,
                         child: Column(children: [
                           TabBar(
                             key: const Key('side-tabs'),
@@ -192,6 +201,7 @@ class _InvestigationViewState extends State<_InvestigationView> {
                               const Tab(text: '現場調查'),
                               const Tab(text: '審問'),
                               Tab(text: '證據 ${game.inventory.length}/${game.totalEvidence}'),
+                              if (hasDb) const Tab(key: Key('tab-police-db'), text: '警政資料庫'),
                             ],
                           ),
                           Expanded(
@@ -199,6 +209,7 @@ class _InvestigationViewState extends State<_InvestigationView> {
                               ListView(padding: const EdgeInsets.all(16), children: [searchTab.buildList(context, game)]),
                               ListView(padding: const EdgeInsets.all(16), children: [suspectsTab]),
                               ListView(padding: const EdgeInsets.all(16), children: const [bagTab]),
+                              if (hasDb) ListView(padding: const EdgeInsets.all(16), children: const [DataChecksTab()]),
                             ]),
                           ),
                         ]),
@@ -213,12 +224,14 @@ class _InvestigationViewState extends State<_InvestigationView> {
         );
       }
       return DefaultTabController(
-        length: 4,
+        length: hasDb ? 5 : 4,
         child: Scaffold(
           appBar: AppBar(
             title: Text(detail.title, overflow: TextOverflow.ellipsis),
             actions: actions,
             bottom: TabBar(
+              isScrollable: hasDb,
+              tabAlignment: hasDb ? TabAlignment.start : null,
               labelColor: AppColors.gold,
               unselectedLabelColor: AppColors.paper.withValues(alpha: 0.6),
               indicatorColor: AppColors.gold,
@@ -227,6 +240,7 @@ class _InvestigationViewState extends State<_InvestigationView> {
                 const Tab(text: '審問'),
                 Tab(text: '證據 ${game.inventory.length}/${game.totalEvidence}'),
                 const Tab(text: '線索牆'),
+                if (hasDb) const Tab(key: Key('tab-police-db'), text: '警政資料庫'),
               ],
             ),
           ),
@@ -239,6 +253,7 @@ class _InvestigationViewState extends State<_InvestigationView> {
                   ListView(padding: const EdgeInsets.all(16), children: [suspectsTab]),
                   ListView(padding: const EdgeInsets.all(16), children: const [bagTab]),
                   SingleChildScrollView(padding: const EdgeInsets.all(12), child: boardTab),
+                  if (hasDb) ListView(padding: const EdgeInsets.all(16), children: const [DataChecksTab()]),
                 ]),
               ),
             ]),

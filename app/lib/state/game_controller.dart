@@ -4,16 +4,25 @@ import '../api/api_client.dart';
 import '../api/endpoints.dart';
 import '../models/case_models.dart';
 import '../models/game_models.dart';
+import '../models/police_db_models.dart';
 
 /// 一個案件的遊戲狀態：進度、地點、證據背包、提示、線索牆連線。
 class GameController extends ChangeNotifier {
-  GameController({required this.caseId, required CaseApi caseApi, required GameApi gameApi})
+  GameController({required this.caseId, required CaseApi caseApi, required GameApi gameApi, PoliceDbApi? policeDbApi})
       : _caseApi = caseApi,
-        _gameApi = gameApi;
+        _gameApi = gameApi,
+        _policeDbApi = policeDbApi;
 
   final int caseId;
   final CaseApi _caseApi;
   final GameApi _gameApi;
+  final PoliceDbApi? _policeDbApi;
+
+  /// 警政資料庫查證任務（本案沒有查證時為 null）。
+  DataChecks? dataChecks;
+
+  /// 還有查證沒完成時不能指認。
+  bool get dataChecksPending => dataChecks != null && !dataChecks!.allDone;
 
   CaseDetail? detail;
   List<Suspect> suspects = const [];
@@ -29,7 +38,7 @@ class GameController extends ChangeNotifier {
   bool busy = false;
   String? loadError;
 
-  int get totalEvidence => locations.fold(0, (s, l) => s + l.evidenceCount);
+  int get totalEvidence => locations.fold(0, (s, l) => s + l.evidenceCount) + (detail?.dataChecks ?? 0);
 
   int collectedAt(String location) => inventory.where((e) => e.foundLocation == location).length;
 
@@ -55,6 +64,9 @@ class GameController extends ChangeNotifier {
       final more = await Future.wait([_gameApi.inventory(pid), _gameApi.usedHints(pid)]);
       inventory = more[0] as List<EvidenceItem>;
       hints = more[1] as List<Hint>;
+      if ((detail?.dataChecks ?? 0) > 0 && _policeDbApi != null) {
+        dataChecks = await _policeDbApi.dataChecks(pid);
+      }
     } on ApiException catch (e) {
       loadError = e.message;
     } finally {
@@ -82,6 +94,19 @@ class GameController extends ChangeNotifier {
         final result = await _gameApi.accuse(progress!.progressId, caseSuspectId, reasoning);
         progress = await _gameApi.progress(progress!.progressId);
         return result;
+      });
+
+  // ---- 警政資料庫查證 ----
+
+  PoliceDbApi? get policeDbApi => _policeDbApi;
+
+  /// 送出查證答案；答對時把解鎖的證據放進背包並更新查證進度。
+  Future<DataCheckResult> answerDataCheck(int checkId, String answer) => _busy(() async {
+        final r = await _policeDbApi!.answer(progress!.progressId, checkId, answer);
+        final unlocked = r.unlockedEvidence;
+        if (unlocked != null) inventory = [...inventory, unlocked];
+        dataChecks = await _policeDbApi.dataChecks(progress!.progressId);
+        return r;
       });
 
   Future<SolutionReveal> solution() => _gameApi.solution(progress!.progressId);

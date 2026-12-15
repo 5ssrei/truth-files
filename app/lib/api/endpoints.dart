@@ -1,6 +1,7 @@
 import '../models/auth_models.dart';
 import '../models/case_models.dart';
 import '../models/game_models.dart';
+import '../models/police_db_models.dart';
 import '../models/stats_models.dart';
 import 'api_client.dart';
 
@@ -101,4 +102,27 @@ class GameApi {
 
   Future<int> analysesLeft(int progressId) async =>
       ((await _api.get('/progress/$progressId/analyze') as Map<String, dynamic>)['analysesLeft'] as num).toInt();
+}
+
+/// 遊戲內的警政資料庫（需登入；只回傳統計，附資料來源與顯名聲明）。
+class PoliceDbApi {
+  PoliceDbApi(this._api);
+
+  final ApiClient _api;
+
+  Future<PoliceDbOptions> options() async =>
+      PoliceDbOptions.fromJson(await _api.get('/police-db/options') as Map<String, dynamic>);
+
+  Future<PoliceDbResult> query(PoliceDbFilter filter, {String? groupBy, int? progressId}) async =>
+      PoliceDbResult.fromJson(await _api.post('/police-db/query', {
+        'filter': filter.toJson(),
+        'groupBy': ?groupBy,
+        'progressId': ?progressId,
+      }) as Map<String, dynamic>);
+
+  Future<DataChecks> dataChecks(int progressId) async =>
+      DataChecks.fromJson(await _api.get('/progress/$progressId/data-checks') as Map<String, dynamic>);
+
+  Future<DataCheckResult> answer(int progressId, int checkId, String answer) async => DataCheckResult.fromJson(
+      await _api.post('/progress/$progressId/data-checks/$checkId', {'answer': answer}) as Map<String, dynamic>);
 }

@@ -9,12 +9,14 @@ import org.springframework.data.repository.query.Param;
 
 public interface CaseEvidenceRepository extends JpaRepository<CaseEvidence, Long> {
 
-    List<CaseEvidence> findByCaseIdAndFoundLocationOrderByDisplayOrderAscIdAsc(Long caseId, String foundLocation);
+    /** 搜查地點可取得的證據（不含警政資料庫查證才能解鎖的證據）。 */
+    List<CaseEvidence> findByCaseIdAndFoundLocationAndObtainedByOrderByDisplayOrderAscIdAsc(
+            Long caseId, String foundLocation, com.truthfiles.entity.EvidenceSource obtainedBy);
 
     @Query("""
             select new com.truthfiles.dto.LocationDto(ce.foundLocation, count(ce))
             from CaseEvidence ce
-            where ce.caseId = :caseId
+            where ce.caseId = :caseId and ce.obtainedBy = com.truthfiles.entity.EvidenceSource.INVESTIGATE
             group by ce.foundLocation
             order by min(ce.displayOrder), ce.foundLocation
             """)
