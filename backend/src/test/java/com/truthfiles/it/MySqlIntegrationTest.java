@@ -39,6 +39,8 @@ public abstract class MySqlIntegrationTest {
         r.add("spring.datasource.username", MYSQL::getUsername);
         r.add("spring.datasource.password", MYSQL::getPassword);
         r.add("app.jwt.secret", () -> "integration-test-secret-0123456789-abcdefghij");
+        // 測試絕不呼叫真正的 AI（即使 .env 設了 GEMINI_API_KEY）
+        r.add("app.ai.provider", () -> "disabled");
     }
 
     @Autowired

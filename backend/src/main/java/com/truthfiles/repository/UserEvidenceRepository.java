@@ -25,6 +25,17 @@ public interface UserEvidenceRepository extends JpaRepository<UserEvidence, Long
             """)
     List<EvidenceDto> findInventory(@Param("progressId") Long progressId);
 
+    /** 玩家已取得證據的文字（AI prompt 用，僅後端）。 */
+    @Query("""
+            select new com.truthfiles.ai.EvidenceFact(ce.id, e.name, e.description)
+            from UserEvidence ue
+            join CaseEvidence ce on ce.id = ue.caseEvidenceId
+            join Evidence e on e.id = ce.evidenceId
+            where ue.progressId = :progressId
+            order by ue.collectedAt, ce.displayOrder, ce.id
+            """)
+    List<com.truthfiles.ai.EvidenceFact> findCollectedFacts(@Param("progressId") Long progressId);
+
     /** 玩家已取得的關鍵證據分數總和（計分用）。 */
     @Query("""
             select coalesce(sum(ce.points), 0)

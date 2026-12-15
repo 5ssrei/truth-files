@@ -36,3 +36,22 @@ app:
     hint-penalty: 50
     wrong-accusation-penalty: 100
     max-attempts: 3
+  ai:
+    # gemini／mock（離線固定回覆，不連外）／disabled；Key 只放 .env
+    provider: ${AI_PROVIDER:disabled}
+    timeout-seconds: ${AI_TIMEOUT_SECONDS:30}
+    max-retries: 2
+    retry-backoff-millis: 800
+    max-messages-per-suspect: ${AI_MAX_MESSAGES_PER_SUSPECT:20}
+    max-analyses-per-case: ${AI_MAX_ANALYSES_PER_CASE:5}
+    max-message-length: 200
+    history-window: 16
+    max-reply-length: 150
+    gemini:
+      api-key: ${GEMINI_API_KEY:}
+      model: ${GEMINI_MODEL:gemini-3.5-flash-lite}
+      base-url: https://generativelanguage.googleapis.com/v1beta
+      # -1＝不送 thinkingConfig（3.x 模型不接受 thinkingBudget，送了會 400）；舊的 2.5 系列可設 0
+      thinking-budget: ${GEMINI_THINKING_BUDGET:-1}
+      temperature: 0.8
+      max-output-tokens: 512

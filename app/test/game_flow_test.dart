@@ -145,7 +145,7 @@ void main() {
 
   testWidgets('tablet shows scenes, bag and cork board side by side without overflow', (tester) async {
     await openInvestigation(tester, size: tablet);
-    expect(find.byType(TabBar), findsNothing);
+    expect(find.byKey(const Key('side-tabs')), findsOneWidget); // 平板：左欄分頁，右側線索牆常駐
     expect(find.byType(SceneCard), findsNWidgets(2));
     expect(find.byType(CorkBoard), findsOneWidget);
     await search(tester, '辦公室');

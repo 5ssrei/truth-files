@@ -1,7 +1,7 @@
 # 真相檔案：AI 推理偵探（Truth Files – AI Detective）
 
 Flutter 手機／平板偵探推理遊戲。玩家調查現場、收集證據、與 AI 嫌疑犯對話，並指認兇手。
-後端使用 Spring Boot + MySQL 8，AI 由後端呼叫 OpenAI API，並整合台灣政府開放資料（警政署道路交通事故 A1／A2）做統計背景分析。
+後端使用 Spring Boot + MySQL 8，AI 由後端呼叫 Google Gemini API，並整合台灣政府開放資料（警政署道路交通事故 A1／A2）做統計背景分析。
 
 > 目前進度：**Phase 1–2 完成（專案架構、文件、資料庫設計）**。其餘階段請見 [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md)。
 
@@ -11,7 +11,7 @@ Flutter 手機／平板偵探推理遊戲。玩家調查現場、收集證據、
 | APP | Flutter + Dart（手機／平板響應式） |
 | 後端 | Java 17 + Spring Boot 3（REST API，Controller / Service / Repository / DTO） |
 | 資料庫 | MySQL 8 |
-| AI | OpenAI API（只在後端呼叫） |
+| AI | Google Gemini API（只在後端呼叫） |
 | 資料處理 | Python 3（下載、清洗、去重、匯入） |
 | 部署 | Docker Compose（支援 VM） |
 
@@ -39,12 +39,12 @@ truth-files/
 
 ## 安全原則
 - 真兇答案存放於 `case_solutions`，只有後端可讀，API 不回傳給一般玩家。
-- `OPENAI_API_KEY`、資料庫密碼只放 `.env`（已列入 `.gitignore`）。
+- `GEMINI_API_KEY`、資料庫密碼只放 `.env`（已列入 `.gitignore`）。
 - 交通事故資料僅用於統計與背景分析，不冒充真實命案。
 
 ## 快速開始（Phase 9 完成後適用）
 ```bash
-cp .env.example .env     # 填入密碼與 OpenAI Key
+cp .env.example .env     # 填入密碼與 Gemini Key
 docker compose -f deploy/docker-compose.yml up -d
 ```
 目前可先驗證資料庫：

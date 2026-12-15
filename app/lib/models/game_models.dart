@@ -144,3 +144,58 @@ class CaseRankEntry {
 /// 線索牆上玩家自己拉的紅線：證據 ↔ 嫌疑犯。
 typedef BoardLink = ({int evidenceId, int suspectId});
 
+
+/// 審問對話中的一句話（PLAYER＝偵探、SUSPECT＝嫌疑犯）。
+class DialogueLine {
+  const DialogueLine({required this.id, required this.sender, required this.content});
+
+  final int id;
+  final String sender;
+  final String content;
+
+  bool get isPlayer => sender == 'PLAYER';
+
+  factory DialogueLine.fromJson(Map<String, dynamic> j) => DialogueLine(
+        id: (j['messageId'] as num).toInt(),
+        sender: j['sender'] as String,
+        content: j['content'] as String,
+      );
+}
+
+class DialogueHistory {
+  const DialogueHistory({required this.messages, required this.questionsLeft});
+
+  final List<DialogueLine> messages;
+  final int questionsLeft;
+
+  factory DialogueHistory.fromJson(Map<String, dynamic> j) => DialogueHistory(
+        messages: [for (final m in j['messages'] as List) DialogueLine.fromJson(m as Map<String, dynamic>)],
+        questionsLeft: (j['questionsLeft'] as num).toInt(),
+      );
+}
+
+class DialogueTurn {
+  const DialogueTurn({required this.question, required this.reply, required this.questionsLeft});
+
+  final DialogueLine question;
+  final DialogueLine reply;
+  final int questionsLeft;
+
+  factory DialogueTurn.fromJson(Map<String, dynamic> j) => DialogueTurn(
+        question: DialogueLine.fromJson(j['question'] as Map<String, dynamic>),
+        reply: DialogueLine.fromJson(j['reply'] as Map<String, dynamic>),
+        questionsLeft: (j['questionsLeft'] as num).toInt(),
+      );
+}
+
+class AnalysisResult {
+  const AnalysisResult({required this.analysis, required this.analysesLeft});
+
+  final String analysis;
+  final int analysesLeft;
+
+  factory AnalysisResult.fromJson(Map<String, dynamic> j) => AnalysisResult(
+        analysis: j['analysis'] as String,
+        analysesLeft: (j['analysesLeft'] as num).toInt(),
+      );
+}

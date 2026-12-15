@@ -70,9 +70,9 @@ class HomeScreen extends StatelessWidget {
           const SizedBox(height: 24),
           LayoutBuilder(builder: (context, c) {
             const notes = [
-              StickyNote(text: '🔍 現場調查\n搜索地點，收集證據。', rotation: -0.03),
-              StickyNote.pink(text: '🗣 AI 審問\n與嫌疑犯對話，找出破綻。', rotation: 0.02),
-              StickyNote(text: '🧵 線索牆\n用紅線串起真相。', rotation: -0.01),
+              StickyNote(text: '現場調查\n搜索地點，收集證據。', rotation: -0.03),
+              StickyNote.pink(text: 'AI 審問\n與嫌疑犯對話，找出破綻。', rotation: 0.02),
+              StickyNote(text: '線索牆\n用紅線串起真相。', rotation: -0.01),
             ];
             final narrow = c.maxWidth < 560;
             if (narrow) {
