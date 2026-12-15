@@ -6,7 +6,7 @@ Flutter 手機／平板偵探推理遊戲。後端 Spring Boot + MySQL 8，AI �
 
 ## 目前進度
 - Phase 1–3 已完成。schema.sql 已在 MySQL 8.4 驗證；後端測試：`cd backend && mvnw.cmd verify`（需 Docker）。詳見 docs/PHASE3_PROGRESS.md。
-- Phase 4–5 完成（docs/PHASE4_PROGRESS.md、docs/PHASE5_PROGRESS.md），正式案件 TF-001 見 docs/cases/TF-001.md 與 database/seed_tf001.sql。Phase 6（Gemini AI 審問／證據分析）完成，見 docs/PHASE6_PROGRESS.md。Phase 7 完成：警政署 114 年 A1／A2 共 403,393 件已匯入（data-pipeline/、docs/DATA_SOURCES.md、docs/PHASE7_PROGRESS.md；使用資料須附顯名聲明）。Phase 8（整合與效能測試、APP 交通檔案頁）完成，見 docs/PHASE8_PROGRESS.md 與 perf/。下一步 Phase 9。`cd app && flutter analyze && flutter test`；預覽需先啟動後端（localhost:8080）。圖檔規格見 docs/ASSETS.md。資料庫一律用 Docker mysql:8（deploy/docker-compose.yml，對外 3307），不可使用或更動本機 MySQL 9.5。
+- Phase 4–5 完成（docs/PHASE4_PROGRESS.md、docs/PHASE5_PROGRESS.md），正式案件 TF-001 見 docs/cases/TF-001.md 與 database/seed_tf001.sql。Phase 6（Gemini AI 審問／證據分析）完成，見 docs/PHASE6_PROGRESS.md。Phase 7 完成：警政署 114 年 A1／A2 共 403,393 件已匯入（data-pipeline/、docs/DATA_SOURCES.md、docs/PHASE7_PROGRESS.md；使用資料須附顯名聲明）。Phase 8（整合與效能測試、APP 交通檔案頁）完成，見 docs/PHASE8_PROGRESS.md 與 perf/。Phase 9（遊戲內警政資料庫、案件 TF-002、遊戲說明）完成，見 docs/PHASE9_PROGRESS.md、docs/cases/TF-002.md、database/seed_tf002.sql、database/migrations/。Phase 10（Docker 一鍵啟動網頁版：deploy/start.ps1，網頁 8088 對區網、MySQL 與後端只限本機）完成，見 docs/PHASE10_PROGRESS.md、docs/DEPLOYMENT.md。學校 VM 部署待確認。`cd app && flutter analyze && flutter test`；開發預覽需先啟動後端（localhost:8080）。專案路徑含中文，`flutter build web` 請用 `--output` 輸出到英文路徑，或用 Docker 建置。圖檔規格見 docs/ASSETS.md。資料庫一律用 Docker mysql:8（deploy/docker-compose.yml，專案名稱固定 deploy、資料卷 deploy_db-data，只綁 127.0.0.1:3307），不可使用或更動本機 MySQL 9.5；不可執行 `docker compose down -v`。
 
 ## 工作規則
 1. 直接建立與修改檔案，不要只輸出程式碼。

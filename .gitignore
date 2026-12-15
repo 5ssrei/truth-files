@@ -44,3 +44,10 @@ db-data/
 !.vscode/extensions.json
 .DS_Store
 Thumbs.db
+
+# 原始大圖（處理後的 WebP 在 app/assets/）
+photos/
+
+# 資料庫備份與 .env 備份（含個資與密碼雜湊，不提交）
+deploy/backups/
+.env.bak*

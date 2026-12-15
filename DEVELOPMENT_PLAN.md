@@ -46,12 +46,19 @@
 - 統計 API 快取與顯名聲明；APP「交通檔案」頁
 - 未達標：50 人同一秒同時登入時，開案 P95 > 500 ms（BCrypt 與單機 CPU 限制）
 
-## Phase 9：Docker、VM 部署與文件 ⬜
-- docker-compose（db、backend、可選 phpMyAdmin）
-- VM 部署步驟、平板連線展示說明
-- 補完 API.md、DEPLOYMENT.md、USER_GUIDE.md
+## Phase 9：警政資料庫與案件 TF-002 ✅（2026-12-15，見 docs/PHASE9_PROGRESS.md）
+- 遊戲內「警政資料庫」：依年度、縣市、時段、天候、道路、事故類型、肇因查詢與分組，只顯示統計、少於 3 件不顯示確切數字、每次附顯名聲明
+- 新案件 TF-002「被竄改的安全報告」：3 題查證（時段、天候、A1 肇因），答案由後端即時計算，查證完成才能指認
+- 遊戲說明：首頁說明頁；第一次開始案件前顯示遊戲說明，有查證任務的案件另顯示本案特別規則
+
+## Phase 10：Docker 部署（網頁版）與文件 ✅（2026-12-15，見 docs/PHASE10_PROGRESS.md）
+- 使用者決定：只做網頁版（不做 Android APK）；先在自己的電腦執行，不租付費雲端
+- docker-compose：db＋backend＋web（nginx＋Flutter Web，/api 轉給後端）；只對區網開放 8088，MySQL 與後端只限本機
+- 一鍵啟動／停止、資料庫備份、安全更換密碼腳本（deploy/*.ps1）
+- DEPLOYMENT.md、USER_GUIDE.md
+- 待辦：學校 VM 部署步驟（確認學校提供 VM 後補上）；phpMyAdmin 未加入（需要時再加）
 
 ## 已知待辦與風險
-- 目前只有 1 個正式案件（TF-001），之後可依 docs/cases/TF-001.md 格式新增。
+- 目前有 2 個正式案件（TF-001、TF-002），之後可依 docs/cases/ 的格式新增。
 - A1／A2 已確認：原始資料每列為一位當事者，匯入時合併為事故；`open_traffic_accidents` 欄位不需調整。
 - Gemini API 需要有效 Key 與額度（已由你提供，放在 .env）；免費額度有每分鐘／每日上限，超過時 APP 會顯示「AI 暫時無法使用」。

@@ -34,9 +34,49 @@
 - 場景：重要物件（可點擊熱點）不要貼近邊緣，手機直式畫面會左右裁切。
 - 風格建議：復古偵探、暖色調、略帶底片顆粒，與米色紙張／深藍桌面搭配。
 
+## 已放入的檔案（2026-12-15，18 張全部到位）
+原始大圖放在專案根目錄 `photos/`（已列入 .gitignore，不提交）；處理後的 WebP 才提交。肖像原圖已是正方形，只縮成 800×800；場景從中央裁成 16:9 後放大到 1920×1080（原圖寬 1536～1672 px，比 1920 小）。
+
+| 檔案 | 放在 | 內容 |
+|---|---|---|
+| `c001_s01.webp`～`c001_s04.webp` | `app/assets/characters/` | TF-001 嫌疑犯：陳美玲、周志豪、王建國、林思妤 |
+| `c001_victim.webp` | `app/assets/characters/` | TF-001 死者 |
+| `c001_scene.webp`、`c001_warehouse.webp`、`c001_office.webp`、`c001_home.webp` | `app/assets/scenes/` | 事故現場（路口）、振宇貨運倉庫、公司辦公室、林家 |
+| `c002_s01.webp`～`c002_s04.webp` | `app/assets/characters/` | TF-002 嫌疑犯：鄭立誠、葉宗翰、蔡雅婷、陳家豪 |
+| `c002_victim.webp` | `app/assets/characters/` | TF-002 死者許文心 |
+| `c002_archive.webp`、`c002_gate.webp`、`c002_office.webp`、`c002_home.webp` | `app/assets/scenes/` | 資料室（現場）、研究中心大門、評審辦公室、許文心住處 |
+
+圖片放好後要重新建置 APP（`flutter build web` 或重新 `flutter run`）才會出現；資料庫不用改。
+
 ## 授權
 AI 生成圖或第三方素材須確認可用於學校專題，並在下表記錄來源。
 
-| 檔名 | 來源／工具 | 授權 | 備註 |
-|---|---|---|---|
-| （尚無） | | | |
+| 檔名 | 來源／工具 | 生成日期 | 授權 | 備註 |
+|---|---|---|---|---|
+| `c001_s01.webp` | ChatGPT（重做；推定，待使用者確認） | 2026/12/15 | 依 OpenAI 使用條款（待使用者確認） | TF-001 嫌疑犯 陳美玲（重做版 png；舊版 Canva jpg 已替換） |
+| `c001_s02.webp` | ChatGPT（重做；推定，待使用者確認） | 2026/12/15 | 依 OpenAI 使用條款（待使用者確認） | TF-001 嫌疑犯 周志豪（重做版 png；舊版 Canva jpg 已替換） |
+| `c001_s03.webp` | Canva | 2026/12/15 | 依 Canva 授權條款（待使用者確認） | TF-001 嫌疑犯 王建國（原檔 jpg） |
+| `c001_s04.webp` | Canva | 2026/12/15 | 依 Canva 授權條款（待使用者確認） | TF-001 嫌疑犯 林思妤（原檔 jpg） |
+| `c001_victim.webp` | Canva | 2026/12/15 | 依 Canva 授權條款（待使用者確認） | TF-001 死者 林振宇（原檔 jpg） |
+| `c001_scene.webp` | ChatGPT | 2026/12/15 | 依 OpenAI 使用條款（待使用者確認） | TF-001 事故現場（路口） |
+| `c001_warehouse.webp` | ChatGPT | 2026/12/15 | 依 OpenAI 使用條款（待使用者確認） | TF-001 振宇貨運倉庫 |
+| `c001_office.webp` | ChatGPT | 2026/12/15 | 依 OpenAI 使用條款（待使用者確認） | TF-001 公司辦公室 |
+| `c001_home.webp` | ChatGPT | 2026/12/15 | 依 OpenAI 使用條款（待使用者確認） | TF-001 林家 |
+| `c002_s01.webp` | ChatGPT | 2026/12/15 | 依 OpenAI 使用條款（待使用者確認） | TF-002 嫌疑犯 鄭立誠 |
+| `c002_s02.webp` | ChatGPT | 2026/12/15 | 依 OpenAI 使用條款（待使用者確認） | TF-002 嫌疑犯 葉宗翰 |
+| `c002_s03.webp` | ChatGPT | 2026/12/15 | 依 OpenAI 使用條款（待使用者確認） | TF-002 嫌疑犯 蔡雅婷 |
+| `c002_s04.webp` | ChatGPT | 2026/12/15 | 依 OpenAI 使用條款（待使用者確認） | TF-002 嫌疑犯 陳家豪（重做版：改為 48 歲餐廳老闆） |
+| `c002_victim.webp` | ChatGPT | 2026/12/15 | 依 OpenAI 使用條款（待使用者確認） | TF-002 死者 許文心（重做版：改為 45 歲研究員） |
+| `c002_archive.webp` | ChatGPT | 2026/12/15 | 依 OpenAI 使用條款（待使用者確認） | TF-002 資料室（現場） |
+| `c002_gate.webp` | ChatGPT | 2026/12/15 | 依 OpenAI 使用條款（待使用者確認） | TF-002 研究中心大門 |
+| `c002_office.webp` | ChatGPT | 2026/12/15 | 依 OpenAI 使用條款（待使用者確認） | TF-002 評審辦公室 |
+| `c002_home.webp` | ChatGPT | 2026/12/15 | 依 OpenAI 使用條款（待使用者確認） | TF-002 許文心住處 |
+
+共 18 張：**Canva 3 張**（c001_s03 王建國、c001_s04 林思妤、c001_victim 林振宇），**ChatGPT 15 張**。圖中人物、公司、地點皆為虛構。
+
+**2026/12/15 重做 4 張**（年齡或外型與角色設定不符）：c001_s01 陳美玲（原圖偏年輕、像上班族）、c001_s02 周志豪（原圖看起來比 38 歲老約 10 歲）、c002_s04 陳家豪（原圖約 20 多歲、穿帽 T，設定為 48 歲餐廳老闆）、c002_victim 許文心（原圖偏年輕）。c001_s01、c001_s02 原本是 Canva 的 jpg，重做版是 1254×1254 png（與其他 ChatGPT 圖相同格式），因此推定來源改為 ChatGPT，**請使用者確認**。
+
+> ⚠️ **請使用者自行確認使用條款**（本專案無法代為判斷）：
+> - **OpenAI**：ChatGPT 生成圖片的使用權與限制，以 OpenAI 最新的 Terms of Use／Usage Policies 為準。
+> - **Canva**：Canva 的 Content License 對素材（含 AI 生成或範本元素）的再散布、放進 APP 或公開展示可能有限制，且免費版與 Pro 不同；請確認這 3 張的元素來源與帳號方案是否允許用於本專題。
+> - 若條款不允許，請改用可確認授權的圖並更新本表。

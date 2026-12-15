@@ -1,4 +1,5 @@
 """perf/ 共用：HTTP 呼叫、資料庫連線、測試帳號清理。後端需以 AI_PROVIDER=mock 啟動（不呼叫真正的 AI）。"""
+import os
 import json
 import sys
 import time
@@ -10,7 +11,8 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "data-pipeline"))
 import import_traffic as it  # noqa: E402
 
-BASE = "http://localhost:8080/api"
+# 預設直連開發用後端；測 Docker 部署時設 TF_API_BASE=http://localhost:8088/api（經 nginx）
+BASE = os.environ.get("TF_API_BASE", "http://localhost:8080/api")
 
 # secret_notes／ai_persona_prompt／解答才有的字句：破案前不可出現在任何回應
 SECRET_FRAGMENTS = ["挪用公款", "你是周志豪", "你是陳美玲", "你是王建國", "你是林思妤", "干擾線索", "與命案無關",
