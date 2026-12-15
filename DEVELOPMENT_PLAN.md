@@ -19,7 +19,7 @@
 - 單元與整合測試（Testcontainers MySQL 8.4）
 - AI 對話／分析端點先回 501，於 Phase 6 實作
 
-## Phase 4：Flutter APP ⬜
+## Phase 4：Flutter APP 🔄（架構、主題、共用元件、登入註冊、API 串接完成；見 docs/PHASE4_PROGRESS.md）
 - 深藍／黑／金主題、繁體中文
 - 手機／平板響應式（LayoutBuilder / breakpoints）
 - 狀態管理、API 層、安全儲存 Token
