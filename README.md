@@ -3,7 +3,7 @@
 Flutter 手機／平板偵探推理遊戲。玩家調查現場、收集證據、與 AI 嫌疑犯對話，並指認兇手。
 後端使用 Spring Boot + MySQL 8，AI 由後端呼叫 Google Gemini API，並整合台灣政府開放資料（警政署道路交通事故 A1／A2）做統計背景分析。
 
-> 目前進度：**Phase 1–2 完成（專案架構、文件、資料庫設計）**。其餘階段請見 [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md)。
+> 目前進度：**Phase 1–10 完成**（後端、APP、AI 審問、40 萬筆交通事故資料、效能測試、遊戲內警政資料庫與案件 TF-002、Docker 一鍵啟動網頁版）。學校 VM 部署待確認，詳見 [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md)。
 
 ## 技術架構
 | 層級 | 技術 |
@@ -40,18 +40,17 @@ truth-files/
 ## 安全原則
 - 真兇答案存放於 `case_solutions`，只有後端可讀，API 不回傳給一般玩家。
 - `GEMINI_API_KEY`、資料庫密碼只放 `.env`（已列入 `.gitignore`）。
-- 交通事故資料僅用於統計與背景分析，不冒充真實命案。
+- 交通事故資料僅用於統計與背景分析，不冒充真實命案；遊戲內警政資料庫只顯示統計，不顯示任何一件事故的地點，少於 3 件不顯示確切數字。
 
-## 快速開始（Phase 9 完成後適用）
-```bash
-cp .env.example .env     # 填入密碼與 Gemini Key
-docker compose -f deploy/docker-compose.yml up -d
+## 快速開始（網頁版，在自己的電腦一鍵啟動）
+需要 Docker Desktop。在專案根目錄的 PowerShell：
+```powershell
+copy .env.example .env      # 填入強密碼與 Gemini Key（.env 不可提交）
+powershell -ExecutionPolicy Bypass -File deploy\start.ps1
 ```
-目前可先驗證資料庫：
-```bash
-mysql -u root -p -e "CREATE DATABASE truth_files CHARACTER SET utf8mb4;"
-mysql -u root -p truth_files < database/schema.sql
-```
+- 電腦開 `http://localhost:8088`；同一個 Wi-Fi 的平板開畫面上印出的 `http://<電腦 IP>:8088`（防火牆設定見 DEPLOYMENT.md）。
+- 停止：`deploy\stop.ps1`（資料保留；**不要**用 `docker compose down -v`）。
+- 換密碼、備份還原、匯入交通事故資料：見 [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)；玩法見 [docs/USER_GUIDE.md](docs/USER_GUIDE.md)。
 
 ## 文件
 - [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md)

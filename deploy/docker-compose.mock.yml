@@ -1,0 +1,6 @@
+# 測試用覆寫：AI 改用模擬（不呼叫 Gemini）。端對端與負載測試一律要加這個檔。
+# docker compose --env-file .env -f deploy/docker-compose.yml -f deploy/docker-compose.mock.yml up -d
+services:
+  backend:
+    environment:
+      AI_PROVIDER: mock

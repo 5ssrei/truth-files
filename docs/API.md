@@ -1,7 +1,7 @@
 # REST API
 
-> 狀態：Phase 3 完成，Phase 5 新增 hints／solution（2026-12-15）。Phase 6 新增 AI 端點（Gemini，只在後端呼叫）。
-> Base URL：`http://<host>:8080/api`。需登入的端點請帶 `Authorization: Bearer <token>`。
+> 狀態：Phase 3 完成，Phase 5 新增 hints／solution（2026-12-15）。Phase 6 新增 AI 端點（Gemini，只在後端呼叫）。Phase 9 新增警政資料庫與查證任務。
+> Base URL：Docker 部署為 `http://<電腦 IP>:8088/api`（經 nginx）；開發時直連 `http://localhost:8080/api`。需登入的端點請帶 `Authorization: Bearer <token>`。
 > 錯誤格式一律為 `{"status":404,"error":"Not Found","message":"找不到案件","timestamp":"..."}`。
 
 | 方法 | 路徑 | 登入 | 說明 |
@@ -27,11 +27,22 @@
 | GET | /api/leaderboard | 否 | 全站排行；`?caseId=1` 為單一案件排行；`limit` 1–100 |
 | GET | /api/me | 是 | 個人資料與遊戲紀錄 |
 | GET | /api/stats/traffic | 否 | 交通事故統計（年度／縣市／時段／肇因），附資料來源與顯名聲明 |
+| GET | /api/police-db/options | 是 | 警政資料庫可選條件（年度、事故類別、縣市、天候、道路、事故類型、肇因、分組方式）＋ minCell ＋ sources |
+| POST | /api/police-db/query | 是 | `{filter:{year?,accidentClass?,county?,month?,hourFrom?,hourTo?,weather?,roadType?,accidentType?,primaryCause?},groupBy?,progressId?}` → 只回統計；每人每分鐘 30 次（429） |
+| GET | /api/progress/{pid}/data-checks | 是 | 本案查證任務 `{checks[],completed,total,sources}`（不含答案與計算方式） |
+| POST | /api/progress/{pid}/data-checks/{checkId} | 是 | `{answer}` 送出查證；答對解鎖證據（Transaction + 列鎖定） |
 
 ### 交通統計回應（`/api/stats/traffic`）
 - `totalRows`、`earliest`、`latest`、`byYear[]`（year、accidentClass、accidents、deaths、injuries）、`byCounty[]`（county、accidents、avgCasualty）、`byHour[]`（hour、accidents）、`topCauses[]`（前 10：cause、accidents）。
 - `sources[]`：datasetName、agency、sourceUrl、licenseName、licenseUrl、`attribution`（顯名聲明，每行一個字串）。**顯示這些統計時必須同時顯示 attribution**（政府資料開放授權條款）。
 - `computedAt`：統計計算時間。結果快取在後端記憶體，匯入新批次後下一次請求會自動重算。
+
+### 警政資料庫（Phase 9）
+- 回應：`description`、`accidents`、`deaths`、`injuries`、`suppressed`、`sharePercent`／`shareBase`（占同年度全部事故）、`groupBy`／`groupByLabel`、`groups[]`（label、accidents、deaths、injuries、suppressed、sharePercent）、`totalGroups`、`groupsTruncated`（最多 20 組）、`minCell`、`sources[]`（含顯名聲明）。
+- **只回統計**：不回傳地點、行政區、座標、精確時間或事故編號。1～2 件（少於 `minCell`=3）時數字為 null、`suppressed=true`，APP 顯示「少於 3 件」；0 件照常顯示 0。
+- 條件只接受選項清單中的值（白名單），時段 0–23 且起 ≤ 迄，否則 400。帶 `progressId` 時寫入調查紀錄（POLICE_DB_QUERY）。
+- 查證答案：INTEGER 須完全相同（可含千分位逗號）；PERCENT 允許題目設定的誤差（TF-002 為 ±0.1）；CATEGORY 從選單擇一（並列第一都算對）。答案格式錯誤回 400 且不計次；答錯不扣分。正確答案由後端在送出時即時用 SQL 從 `open_traffic_accidents` 計算，不存在資料庫或程式碼中。
+- 有查證任務的案件，查證未全部完成前指認回 409「還缺少關鍵查證…」（不算一次指認）。
 
 ## 遊戲規則（後端實作）
 - 分數 = 500 + 已取得關鍵證據分數 − 50 × 提示次數 − 100 × 先前錯誤指認次數，限制在 0～案件 max_score。
