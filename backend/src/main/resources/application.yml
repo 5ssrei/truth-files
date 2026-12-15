@@ -36,6 +36,12 @@ app:
     hint-penalty: 50
     wrong-accusation-penalty: 100
     max-attempts: 3
+  police-db:
+    # 警政資料庫：每人每分鐘查詢上限、少於 min-cell 件只顯示「少於 N 件」、分組最多幾組
+    max-queries-per-minute: 30
+    min-cell: 3
+    max-groups: 20
+    warm-up: true
   ai:
     # gemini／mock（離線固定回覆，不連外）／disabled；Key 只放 .env
     provider: ${AI_PROVIDER:disabled}

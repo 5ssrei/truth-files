@@ -7,6 +7,7 @@ import com.truthfiles.dto.SuspectDto;
 import com.truthfiles.entity.CaseStatus;
 import com.truthfiles.entity.GameCase;
 import com.truthfiles.exception.ApiException;
+import com.truthfiles.repository.CaseDataCheckRepository;
 import com.truthfiles.repository.CaseEvidenceRepository;
 import com.truthfiles.repository.CaseSuspectRepository;
 import com.truthfiles.repository.GameCaseRepository;
@@ -21,12 +22,14 @@ public class CaseService {
     private final GameCaseRepository cases;
     private final CaseSuspectRepository caseSuspects;
     private final CaseEvidenceRepository caseEvidence;
+    private final CaseDataCheckRepository dataChecks;
 
     public CaseService(GameCaseRepository cases, CaseSuspectRepository caseSuspects,
-                       CaseEvidenceRepository caseEvidence) {
+                       CaseEvidenceRepository caseEvidence, CaseDataCheckRepository dataChecks) {
         this.cases = cases;
         this.caseSuspects = caseSuspects;
         this.caseEvidence = caseEvidence;
+        this.dataChecks = dataChecks;
     }
 
     public List<CaseSummaryDto> listPublished() {
@@ -39,7 +42,7 @@ public class CaseService {
     public CaseDetailDto detail(Long caseId) {
         GameCase c = requirePublished(caseId);
         return new CaseDetailDto(c.getId(), c.getCaseCode(), c.getTitle(), c.getSummary(), c.getBackground(),
-                c.getLocation(), c.getDifficulty(), c.getMaxScore());
+                c.getLocation(), c.getDifficulty(), c.getMaxScore(), (int) dataChecks.countByCaseId(c.getId()));
     }
 
     public List<SuspectDto> suspects(Long caseId) {

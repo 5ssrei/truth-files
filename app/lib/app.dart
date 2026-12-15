@@ -7,15 +7,19 @@ import 'api/endpoints.dart';
 import 'screens/auth/login_screen.dart';
 import 'screens/shell/home_shell.dart';
 import 'state/auth_controller.dart';
+import 'state/guide_prefs.dart';
 import 'state/token_storage.dart';
 import 'theme/app_theme.dart';
 import 'widgets/desk_background.dart';
 
 class TruthFilesApp extends StatelessWidget {
-  const TruthFilesApp({super.key, required this.api, required this.storage});
+  const TruthFilesApp({super.key, required this.api, required this.storage, this.prefs});
 
   final ApiClient api;
   final TokenStorage storage;
+
+  /// 遊戲說明是否看過（預設存在安全儲存；測試可傳入記憶體版本）。
+  final GuidePrefs? prefs;
 
   @override
   Widget build(BuildContext context) {
@@ -24,6 +28,8 @@ class TruthFilesApp extends StatelessWidget {
         Provider<ApiClient>.value(value: api),
         Provider<CaseApi>(create: (_) => CaseApi(api)),
         Provider<GameApi>(create: (_) => GameApi(api)),
+        Provider<PoliceDbApi>(create: (_) => PoliceDbApi(api)),
+        Provider<GuidePrefs>.value(value: prefs ?? SecureGuidePrefs()),
         ChangeNotifierProvider<AuthController>(
           create: (_) => AuthController(api: api, storage: storage)..restore(),
         ),

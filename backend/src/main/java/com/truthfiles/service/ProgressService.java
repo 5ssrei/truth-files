@@ -82,7 +82,8 @@ public class ProgressService {
         requireInProgress(p);
         String loc = location.trim();
         List<CaseEvidence> atLocation =
-                caseEvidenceRepo.findByCaseIdAndFoundLocationOrderByDisplayOrderAscIdAsc(p.getCaseId(), loc);
+                caseEvidenceRepo.findByCaseIdAndFoundLocationAndObtainedByOrderByDisplayOrderAscIdAsc(
+                        p.getCaseId(), loc, com.truthfiles.entity.EvidenceSource.INVESTIGATE);
         if (atLocation.isEmpty()) throw ApiException.notFound("找不到此調查地點");
 
         logRepo.save(new InvestigationLog(p.getId(), ActionType.VISIT_LOCATION, null, null, loc));

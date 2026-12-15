@@ -21,9 +21,12 @@ class CaseSummary {
 }
 
 class CaseDetail extends CaseSummary {
-  const CaseDetail({required super.caseId, required super.caseCode, required super.title, required super.summary, super.location, required super.difficulty, required super.maxScore, required this.background});
+  const CaseDetail({required super.caseId, required super.caseCode, required super.title, required super.summary, super.location, required super.difficulty, required super.maxScore, required this.background, this.dataChecks = 0});
 
   final String background;
+
+  /// 警政資料庫查證任務數；大於 0 時全部完成才能指認。
+  final int dataChecks;
 
   factory CaseDetail.fromJson(Map<String, dynamic> j) {
     final s = CaseSummary.fromJson(j);
@@ -36,6 +39,7 @@ class CaseDetail extends CaseSummary {
       difficulty: s.difficulty,
       maxScore: s.maxScore,
       background: j['background'] as String,
+      dataChecks: (j['dataChecks'] as num?)?.toInt() ?? 0,
     );
   }
 }

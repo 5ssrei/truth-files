@@ -4,6 +4,9 @@ import com.truthfiles.dto.AccusationResultDto;
 import com.truthfiles.dto.AccuseRequest;
 import com.truthfiles.dto.AnalysisResponse;
 import com.truthfiles.dto.AnalyzeRequest;
+import com.truthfiles.dto.DataCheckAnswerRequest;
+import com.truthfiles.dto.DataCheckResultDto;
+import com.truthfiles.dto.DataChecksDto;
 import com.truthfiles.dto.DialogueHistoryDto;
 import com.truthfiles.dto.DialogueRequest;
 import com.truthfiles.dto.DialogueResponse;
@@ -17,6 +20,7 @@ import com.truthfiles.dto.SolutionRevealDto;
 import com.truthfiles.security.AuthUser;
 import com.truthfiles.service.AccusationService;
 import com.truthfiles.service.AnalysisService;
+import com.truthfiles.service.DataCheckService;
 import com.truthfiles.service.DialogueService;
 import com.truthfiles.service.ProgressService;
 import jakarta.validation.Valid;
@@ -33,12 +37,28 @@ public class ProgressController {
     private final DialogueService dialogue;
     private final AnalysisService analysis;
 
+    private final DataCheckService dataChecks;
+
     public ProgressController(ProgressService progress, AccusationService accusations, DialogueService dialogue,
-                              AnalysisService analysis) {
+                              AnalysisService analysis, DataCheckService dataChecks) {
         this.progress = progress;
         this.accusations = accusations;
         this.dialogue = dialogue;
         this.analysis = analysis;
+        this.dataChecks = dataChecks;
+    }
+
+    /** 警政資料庫查證任務（不含計算條件與答案）。 */
+    @GetMapping("/data-checks")
+    public DataChecksDto dataChecks(@AuthenticationPrincipal AuthUser user, @PathVariable Long progressId) {
+        return dataChecks.list(user.id(), progressId);
+    }
+
+    /** 送出查證答案：後端即時從資料庫計算標準答案後比對。 */
+    @PostMapping("/data-checks/{checkId}")
+    public DataCheckResultDto answerDataCheck(@AuthenticationPrincipal AuthUser user, @PathVariable Long progressId,
+                                              @PathVariable Long checkId, @Valid @RequestBody DataCheckAnswerRequest req) {
+        return dataChecks.answer(user.id(), progressId, checkId, req.answer());
     }
 
     @GetMapping

@@ -12,6 +12,41 @@ class FakeBackend {
   bool offline = false;
   bool statsDown = false;
 
+  // ---- 警政資料庫與查證任務（測試用的假數字，不是真實資料）----
+  int caseDataChecks = 0;
+  bool policeDbLimited = false;
+  final policeDbQueries = <Map<String, dynamic>>[];
+  final solvedChecks = <int, String>{};
+  final checkAttempts = <int, int>{};
+  static const _checkAnswers = {1: '15217', 2: '10.5', 3: '分心駕駛'};
+  static const _checkDisplay = {1: '15,217 件', 2: '10.5%', 3: '分心駕駛（297 件）'};
+  final dataCheckEvidence = <int, Map<String, dynamic>>{
+    for (final i in [1, 2, 3])
+      i: {'caseEvidenceId': 200 + i, 'name': '查證結果$i', 'category': 'DOCUMENT', 'description': '查證說明$i',
+          'imageUrl': null, 'foundLocation': '警政資料庫', 'collectedAt': null},
+  };
+  static const _sources = [
+    {
+      'datasetName': '測試資料集', 'agency': '內政部警政署', 'sourceUrl': 'https://data.gov.tw/dataset/0',
+      'licenseName': '政府資料開放授權條款－第1版', 'licenseUrl': 'https://data.gov.tw/license',
+      'attribution': ['內政部警政署 測試資料集', '此開放資料依政府資料開放授權條款 (Open Government Data License) 進行公眾釋出，使用者於遵守本條款各項規定之前提下，得利用之。', '政府資料開放授權條款：https://data.gov.tw/license'],
+    },
+  ];
+
+  Map<String, dynamic> _dataChecks() => {
+        'checks': [
+          for (final i in [1, 2, 3])
+            {
+              'checkId': i, 'order': i, 'title': '查證題$i', 'question': '題目說明$i',
+              'answerType': ['INTEGER', 'PERCENT', 'CATEGORY'][i - 1],
+              'completed': solvedChecks.containsKey(i), 'attempts': checkAttempts[i] ?? 0,
+              'solvedAnswer': solvedChecks[i],
+              'choices': i == 3 ? ['分心駕駛', '酒醉(後)駕駛', '未注意車前狀態'] : null,
+            },
+        ],
+        'completed': solvedChecks.length, 'total': 3, 'sources': _sources,
+      };
+
   // ---- 交通統計（測試用的小數字，不是真實資料）----
   final trafficStats = <String, dynamic>{
     'totalRows': 1234,
@@ -119,7 +154,7 @@ class FakeBackend {
             ]);
           case ('GET', '/cases/1'):
             return _json({'caseId': 1, 'caseCode': 'TF-001', 'title': '雨夜畫廊', 'summary': '館長在閉館後身亡。',
-                'background': '背景說明', 'location': '台北', 'difficulty': 2, 'maxScore': 1000});
+                'background': '背景說明', 'location': '台北', 'difficulty': 2, 'maxScore': 1000, 'dataChecks': caseDataChecks});
           case ('GET', '/cases/1/suspects'):
             return _json([
               for (var i = 1; i <= 4; i++)
@@ -150,6 +185,8 @@ class FakeBackend {
               for (final items in locationEvidence.values)
                 for (final e in items)
                   if (collected.contains(e['caseEvidenceId'])) e,
+              for (final e in dataCheckEvidence.values)
+                if (collected.contains(e['caseEvidenceId'])) e,
             ]);
           case ('POST', '/progress/1/hint'):
             if (hintsUsed >= hintTexts.length) return _error(409, '目前沒有新的提示，請先收集更多證據');
@@ -159,6 +196,9 @@ class FakeBackend {
             return _json([for (var i = 0; i < hintsUsed; i++) {'caseClueId': i + 1, 'content': hintTexts[i], 'hintLevel': i + 1}]);
           case ('POST', '/progress/1/accuse'):
             if (status != 'IN_PROGRESS') return _error(409, '此案件已結束');
+            if (caseDataChecks > 0 && solvedChecks.length < 3) {
+              return _error(409, '還缺少關鍵查證：請先到「警政資料庫」完成查證任務（已完成 ${solvedChecks.length}／3）');
+            }
             final suspect = body()['caseSuspectId'] as int;
             final correct = suspect == murdererId;
             final wrongBefore = attempts;
@@ -212,6 +252,54 @@ class FakeBackend {
             return _json([
               if (status == 'SOLVED') {'rank': 1, 'displayName': '福爾摩斯', 'score': score, 'hintsUsed': hintsUsed, 'completedAt': null},
             ]);
+          case ('GET', '/police-db/options'):
+            return _json({
+              'years': [2025], 'accidentClasses': ['A1', 'A2'], 'counties': ['測試市', '花蓮縣'],
+              'weathers': ['晴', '雨'], 'roadTypes': ['市區道路'], 'accidentTypes': ['車與車／側撞'],
+              'primaryCauses': ['分心駕駛', '酒醉(後)駕駛'],
+              'groupBys': [{'value': 'COUNTY', 'label': '縣市'}, {'value': 'HOUR', 'label': '時段（時）'}],
+              'minCell': 3, 'sources': _sources,
+            });
+          case ('POST', '/police-db/query'):
+            if (policeDbLimited) return _error(429, '查詢太頻繁了，請稍候一分鐘再查');
+            final b = body();
+            policeDbQueries.add(b);
+            final f = (b['filter'] as Map?)?.cast<String, dynamic>() ?? {};
+            final small = f['county'] == '花蓮縣';
+            return _json({
+              'description': '${f['year'] ?? ''} 年・${f['county'] ?? '全國'}', 'accidents': small ? null : 1234,
+              'deaths': small ? null : 5, 'injuries': small ? null : 1500, 'suppressed': small,
+              'sharePercent': small ? null : 10.5, 'shareBase': '占 2025 年全部事故',
+              'groupBy': b['groupBy'], 'groupByLabel': b['groupBy'] == null ? null : '縣市',
+              'groups': b['groupBy'] == null
+                  ? []
+                  : [
+                      {'label': '測試市', 'accidents': 1233, 'deaths': 5, 'injuries': 1499, 'suppressed': false, 'sharePercent': 99.9},
+                      {'label': '花蓮縣', 'accidents': null, 'deaths': null, 'injuries': null, 'suppressed': true, 'sharePercent': null},
+                    ],
+              'totalGroups': b['groupBy'] == null ? 0 : 2, 'groupsTruncated': false, 'minCell': 3, 'sources': _sources,
+            });
+          case ('GET', '/progress/1/data-checks'):
+            return _json(_dataChecks());
+          case ('POST', final p) when p.startsWith('/progress/1/data-checks/'):
+            if (status != 'IN_PROGRESS') return _error(409, '此案件已結束');
+            final id = int.parse(p.split('/').last);
+            final ans = (body()['answer'] as String).replaceAll(',', '').replaceAll('%', '').trim();
+            if (id != 3 && double.tryParse(ans) == null) return _error(400, '請填入數字');
+            checkAttempts[id] = (checkAttempts[id] ?? 0) + 1;
+            final correct = ans == _checkAnswers[id];
+            Map<String, dynamic>? unlocked;
+            if (correct && !solvedChecks.containsKey(id)) {
+              solvedChecks[id] = _checkDisplay[id]!;
+              collected.add(200 + id);
+              unlocked = dataCheckEvidence[id];
+            }
+            return _json({
+              'correct': correct, 'alreadySolved': false, 'attempts': checkAttempts[id],
+              'solvedAnswer': correct ? _checkDisplay[id] : null, 'unlockedEvidence': unlocked,
+              'completed': solvedChecks.length, 'total': 3,
+              'message': correct ? '查證成功！已解鎖新證據。' : '和警政資料不符，請再查一次。',
+            });
           case ('GET', '/stats/traffic'):
             if (statsDown) return _error(500, '統計暫時無法使用');
             return _json(trafficStats);

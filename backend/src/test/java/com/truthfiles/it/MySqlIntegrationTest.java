@@ -41,10 +41,17 @@ public abstract class MySqlIntegrationTest {
         r.add("app.jwt.secret", () -> "integration-test-secret-0123456789-abcdefghij");
         // 測試絕不呼叫真正的 AI（即使 .env 設了 GEMINI_API_KEY）
         r.add("app.ai.provider", () -> "disabled");
+        r.add("app.police-db.warm-up", () -> "false");
     }
 
     @Autowired
     protected DataSource dataSource;
+
+    @Autowired
+    protected com.truthfiles.policedb.TrafficSnapshot trafficSnapshot;
+
+    @Autowired
+    protected com.truthfiles.service.RateLimiter rateLimiter;
 
     @BeforeEach
     void resetDatabase() throws Exception {
@@ -52,6 +59,9 @@ public abstract class MySqlIntegrationTest {
             ScriptUtils.executeSqlScript(c, new FileSystemResource(SCHEMA));
             ScriptUtils.executeSqlScript(c, seedScript());
         }
+        // 資料庫重建後，記憶體中的統計需要重新載入
+        trafficSnapshot.invalidate();
+        rateLimiter.reset();
     }
 
     /** 每個測試前載入的種子資料；子類別可改用正式案件。 */

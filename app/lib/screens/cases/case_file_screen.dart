@@ -14,6 +14,7 @@ import '../../widgets/paper_card.dart';
 import '../../widgets/polaroid.dart';
 import '../../widgets/stamp.dart';
 import '../game/investigation_screen.dart';
+import '../guide/game_guide.dart';
 
 /// 案件檔案：紅木框＋金邊、檔案紙、未結案印章、嫌疑犯拍立得。
 class CaseFileScreen extends StatelessWidget {
@@ -42,9 +43,11 @@ class _CaseFileBody extends StatelessWidget {
   final CaseDetail detail;
   final List<Suspect> suspects;
 
-  void _openInvestigation(BuildContext context) => Navigator.of(context).push(
-        MaterialPageRoute(builder: (_) => InvestigationScreen(caseId: detail.caseId)),
-      );
+  /// 開始前先顯示遊戲說明（第一次玩）與本案特別規則（第一次進入有查證任務的案件）。
+  Future<void> _openInvestigation(BuildContext context) async {
+    if (!await showBriefingIfNeeded(context, detail) || !context.mounted) return;
+    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => InvestigationScreen(caseId: detail.caseId)));
+  }
 
   @override
   Widget build(BuildContext context) {

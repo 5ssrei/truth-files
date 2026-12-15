@@ -14,11 +14,11 @@ import org.springframework.jdbc.datasource.init.ScriptUtils;
 class SchemaIT extends MySqlIntegrationTest {
 
     @Test
-    void schemaCreatesAll17Tables() {
+    void schemaCreatesAll19Tables() {
         JdbcTemplate jdbc = new JdbcTemplate(dataSource);
         Integer tables = jdbc.queryForObject(
                 "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE()", Integer.class);
-        assertThat(tables).isEqualTo(17);
+        assertThat(tables).isEqualTo(19); // Phase 9 新增 case_data_checks、user_data_checks
         String version = jdbc.queryForObject("SELECT VERSION()", String.class);
         assertThat(version).startsWith("8.");
     }

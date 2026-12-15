@@ -11,6 +11,7 @@ import '../../widgets/buttons.dart';
 import '../../widgets/paper_card.dart';
 import '../../widgets/sticky_note.dart';
 import '../cases/cases_screen.dart';
+import '../guide/game_guide.dart';
 import '../shell/home_shell.dart';
 
 class HomeScreen extends StatelessWidget {
@@ -59,6 +60,13 @@ class HomeScreen extends StatelessWidget {
                         children: [
                           RedButton(label: '開啟案件檔案', icon: Icons.folder_open, onPressed: onOpenCases),
                           GoldButton(label: '偵探日誌', icon: Icons.menu_book_outlined, onPressed: onOpenJournal),
+                          FileOutlineButton(
+                            key: const Key('guide-button'),
+                            label: '遊戲說明',
+                            icon: Icons.help_outline,
+                            onPressed: () => Navigator.of(context)
+                                .push(MaterialPageRoute<void>(builder: (_) => const GameGuideScreen())),
+                          ),
                         ],
                       ),
                     ],

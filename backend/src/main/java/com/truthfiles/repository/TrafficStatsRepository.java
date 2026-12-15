@@ -79,6 +79,12 @@ public class TrafficStatsRepository {
                         + "FROM data_import_batches WHERE status = 'SUCCESS'", String.class);
     }
 
+    /** 目前最大的事故編號（資料版本的一部分；用主鍵，幾乎不花時間）。 */
+    public long maxAccidentId() {
+        Long id = jdbc.queryForObject("SELECT COALESCE(MAX(accident_id), 0) FROM open_traffic_accidents", Long.class);
+        return id == null ? 0 : id;
+    }
+
     /** 已成功匯入的資料集（來源、授權與顯名聲明）。 */
     public List<TrafficStatsDto.Source> sources() {
         return jdbc.query("""

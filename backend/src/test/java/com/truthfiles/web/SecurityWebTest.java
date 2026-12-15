@@ -21,6 +21,7 @@ import com.truthfiles.security.JwtAuthFilter;
 import com.truthfiles.security.JwtService;
 import com.truthfiles.service.AccusationService;
 import com.truthfiles.service.AnalysisService;
+import com.truthfiles.service.DataCheckService;
 import com.truthfiles.service.DialogueService;
 import com.truthfiles.service.CaseService;
 import com.truthfiles.service.ProgressService;
@@ -52,6 +53,7 @@ class SecurityWebTest {
     @MockitoBean AccusationService accusationService;
     @MockitoBean UserService userService;
     @MockitoBean DialogueService dialogueService;
+    @MockitoBean DataCheckService dataCheckService;
     @MockitoBean AnalysisService analysisService;
 
     @Test
