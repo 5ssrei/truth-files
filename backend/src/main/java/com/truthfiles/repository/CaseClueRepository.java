@@ -21,4 +21,11 @@ public interface CaseClueRepository extends JpaRepository<CaseClue, Long> {
             order by cc.unlockOrder, cc.id
             """)
     List<HintDto> findUnlocked(@Param("caseId") Long caseId, @Param("progressId") Long progressId);
+
+    @Query("""
+            select new com.truthfiles.dto.HintDto(cc.id, c.content, cc.hintLevel)
+            from CaseClue cc join Clue c on c.id = cc.clueId
+            where cc.id in :ids
+            """)
+    List<HintDto> findHintsByIds(@Param("ids") List<Long> ids);
 }

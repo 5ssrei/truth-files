@@ -81,6 +81,11 @@ class GameFlowIT extends MySqlIntegrationTest {
         // 不屬於本案的嫌疑犯
         call(json(post("/api/progress/" + pid + "/accuse"), "{\"caseSuspectId\":999}"), status().isBadRequest(), token);
 
+        // 已用提示可重新取得；破案前不可查看解答
+        String used = call(get("/api/progress/" + pid + "/hints"), status().isOk(), token);
+        assertThat(JsonPath.<List<Object>>read(used, "$[*].caseClueId")).containsExactly(201);
+        call(get("/api/progress/" + pid + "/solution"), status().isConflict(), token);
+
         // 錯誤指認：不揭露答案
         String wrong = call(json(post("/api/progress/" + pid + "/accuse"), "{\"caseSuspectId\":11}"),
                 status().isOk(), token);
@@ -100,6 +105,10 @@ class GameFlowIT extends MySqlIntegrationTest {
         assertThat(JsonPath.<String>read(right, "$.solution.explanation")).isEqualTo("EXPLANATION_MARKER");
         assertThat(JsonPath.<String>read(right, "$.solution.murdererName")).isEqualTo("嫌疑人乙");
         assertThat(right).doesNotContain("SECRET_NOTE_MARKER", "PERSONA_MARKER");
+
+        // 破案後可重新查看解答
+        String sol = call(get("/api/progress/" + pid + "/solution"), status().isOk(), token);
+        assertThat(JsonPath.<String>read(sol, "$.explanation")).isEqualTo("EXPLANATION_MARKER");
 
         // 結案後不可再指認或調查
         call(json(post("/api/progress/" + pid + "/accuse"), "{\"caseSuspectId\":12}"), status().isConflict(), token);
@@ -138,6 +147,7 @@ class GameFlowIT extends MySqlIntegrationTest {
         assertThat(JsonPath.<String>read(p, "$.status")).isEqualTo("FAILED");
         assertThat(JsonPath.<Integer>read(p, "$.score")).isZero();
         call(json(post("/api/progress/" + pid + "/accuse"), "{\"caseSuspectId\":12}"), status().isConflict(), token);
+        call(get("/api/progress/" + pid + "/solution"), status().isConflict(), token);
         assertNoSecrets(responsesBeforeSolved);
     }
 
@@ -148,6 +158,8 @@ class GameFlowIT extends MySqlIntegrationTest {
         int pid = JsonPath.read(call(post("/api/cases/1/start"), status().isOk(), alice), "$.progressId");
 
         call(get("/api/progress/" + pid + "/inventory"), status().isNotFound(), bob);
+        call(get("/api/progress/" + pid + "/hints"), status().isNotFound(), bob);
+        call(get("/api/progress/" + pid + "/solution"), status().isNotFound(), bob);
         call(json(post("/api/progress/" + pid + "/accuse"), "{\"caseSuspectId\":12}"), status().isNotFound(), bob);
         call(get("/api/progress/" + pid), status().isUnauthorized(), null);
 

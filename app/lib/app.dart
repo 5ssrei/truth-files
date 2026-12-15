@@ -23,6 +23,7 @@ class TruthFilesApp extends StatelessWidget {
       providers: [
         Provider<ApiClient>.value(value: api),
         Provider<CaseApi>(create: (_) => CaseApi(api)),
+        Provider<GameApi>(create: (_) => GameApi(api)),
         ChangeNotifierProvider<AuthController>(
           create: (_) => AuthController(api: api, storage: storage)..restore(),
         ),

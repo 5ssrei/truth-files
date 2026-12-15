@@ -1,6 +1,6 @@
 # REST API
 
-> 狀態：Phase 3 完成（2026-12-15）。AI 相關端點（dialogue／analyze）於 Phase 6 實作，目前回傳 501。
+> 狀態：Phase 3 完成，Phase 5 新增 hints／solution（2026-12-15）。AI 相關端點（dialogue／analyze）於 Phase 6 實作，目前回傳 501。
 > Base URL：`http://<host>:8080/api`。需登入的端點請帶 `Authorization: Bearer <token>`。
 > 錯誤格式一律為 `{"status":404,"error":"Not Found","message":"找不到案件","timestamp":"..."}`。
 
@@ -17,7 +17,9 @@
 | POST | /api/progress/{pid}/investigate | 是 | `{location}` 調查地點，取得該處證據（Transaction） |
 | GET | /api/progress/{pid}/inventory | 是 | 證據背包 |
 | POST | /api/progress/{pid}/hint | 是 | 偵探提示（已解鎖線索），每次 −50 分；無新提示回 409 |
+| GET | /api/progress/{pid}/hints | 是 | 已使用過的提示（依使用順序） |
 | POST | /api/progress/{pid}/accuse | 是 | `{caseSuspectId,reasoning}` 指認兇手（Transaction + 列鎖定） |
+| GET | /api/progress/{pid}/solution | 是 | 破案後重新查看解答；未破案（含 FAILED）回 409 |
 | POST | /api/progress/{pid}/dialogue | 是 | AI 嫌疑犯對話（Phase 6，目前 501） |
 | POST | /api/progress/{pid}/analyze | 是 | AI 證據分析（Phase 6，目前 501） |
 | GET | /api/leaderboard | 否 | 全站排行；`?caseId=1` 為單一案件排行；`limit` 1–100 |

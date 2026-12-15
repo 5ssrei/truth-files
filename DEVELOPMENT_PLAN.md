@@ -24,7 +24,7 @@
 - 手機／平板響應式（LayoutBuilder / breakpoints）
 - 狀態管理、API 層、安全儲存 Token
 
-## Phase 5：完整遊戲流程 ⬜
+## Phase 5：完整遊戲流程 ✅（2026-12-15，見 docs/PHASE5_PROGRESS.md；AI 審問於 Phase 6）
 - 註冊登入 → 首頁 → 選案 → 背景 → 現場調查 → 證據背包 → 嫌疑犯 → 指認 → 結果計分 → 排行榜 → 個人紀錄
 - 至少 1 個完整案件（4 名以上嫌疑犯）的種子資料
 
@@ -50,6 +50,6 @@
 - 補完 API.md、DEPLOYMENT.md、USER_GUIDE.md
 
 ## 已知待辦與風險
-- 資料表內容尚無種子案件，Phase 5 前需撰寫。
+- 目前只有 1 個正式案件（TF-001），之後可依 docs/cases/TF-001.md 格式新增。
 - A1／A2 實際欄位與筆數需下載後確認，`open_traffic_accidents` 欄位可能微調。
 - OpenAI API 需要有效 Key 與額度（由你提供）。
