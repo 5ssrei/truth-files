@@ -1,0 +1,24 @@
+{
+  "license": {
+    "name": "政府資料開放授權條款－第1版",
+    "url": "https://data.gov.tw/license",
+    "attribution": [
+      "內政部警政署 114年傷亡道路交通事故資料",
+      "此開放資料依政府資料開放授權條款 (Open Government Data License) 進行公眾釋出，使用者於遵守本條款各項規定之前提下，得利用之。",
+      "政府資料開放授權條款：https://data.gov.tw/license"
+    ]
+  },
+  "datasets": [
+    {
+      "key": "tf_114",
+      "dataset_id": 177136,
+      "title": "114年傷亡道路交通事故資料",
+      "agency": "內政部警政署",
+      "page_url": "https://data.gov.tw/dataset/177136",
+      "metadata_api": "https://data.gov.tw/api/v2/rest/dataset/177136",
+      "download_url": "https://opdadm.moi.gov.tw/api/v1/no-auth/resource/api/dataset/FCD9C2D4-CB71-4EAA-AA4C-B088E5FE3157/resource/EF9B9192-7E4D-4E48-BF8A-AA3D4B298788/download",
+      "file": "raw/tf_114.zip",
+      "note": "A1、A2 類逐案細部資料，ZIP 內含 A1 一個檔、A2 按月份 12 個檔；每列為一位「當事者」，同一事故有多列。"
+    }
+  ]
+}
