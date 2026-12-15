@@ -13,6 +13,34 @@ class FakeBackend {
 
   static const validToken = 'token-holmes';
 
+  // ---- 遊戲狀態（案件 1、進度 1）----
+  static const murdererId = 12;
+  String status = 'IN_PROGRESS';
+  int score = 0;
+  int hintsUsed = 0;
+  int attempts = 0;
+  final collected = <int>{};
+  final hintTexts = ['提示一：看看地板。', '提示二：監視器時間有缺口。'];
+  final locationEvidence = <String, List<Map<String, dynamic>>>{
+    '畫廊大廳': [
+      {'caseEvidenceId': 101, 'name': '沾泥鞋印', 'category': 'FORENSIC', 'description': '大廳地板上的鞋印。', 'imageUrl': null, 'foundLocation': '畫廊大廳', 'collectedAt': null},
+      {'caseEvidenceId': 102, 'name': '破碎相框', 'category': 'PHYSICAL', 'description': '大廳的相框。', 'imageUrl': null, 'foundLocation': '畫廊大廳', 'collectedAt': null},
+    ],
+    '辦公室': [
+      {'caseEvidenceId': 103, 'name': '監視器紀錄', 'category': 'DIGITAL', 'description': '辦公室監視器畫面。', 'imageUrl': null, 'foundLocation': '辦公室', 'collectedAt': null},
+    ],
+  };
+  static const _solution = {
+    'murdererCaseSuspectId': murdererId, 'murdererName': '嫌疑人2',
+    'motive': '動機說明', 'method': '手法說明', 'explanation': '破案推理說明',
+  };
+
+  Map<String, dynamic> _progress() => {
+        'progressId': 1, 'caseId': 1, 'status': status, 'score': score, 'hintsUsed': hintsUsed,
+        'attempts': attempts, 'attemptsLeft': status == 'IN_PROGRESS' ? 3 - attempts : 0,
+        'startedAt': '2026-12-15T10:00:00', 'completedAt': null,
+      };
+
   MockClient get client => MockClient((req) async {
         requests.add(req);
         if (offline) throw http.ClientException('offline');
@@ -57,6 +85,62 @@ class FakeBackend {
                 {'caseSuspectId': 10 + i, 'name': '嫌疑人$i', 'age': 30 + i, 'occupation': '職業$i',
                  'personality': null, 'publicProfile': null, 'avatarUrl': null,
                  'relationToVictim': '同事', 'publicAlibi': '在家'},
+            ]);
+          case ('POST', '/cases/1/start'):
+            return _json(_progress());
+          case ('GET', '/cases/1/evidence'):
+            return _json([
+              for (final loc in locationEvidence.keys) {'location': loc, 'evidenceCount': locationEvidence[loc]!.length},
+            ]);
+          case ('GET', '/progress/1'):
+            return _json(_progress());
+          case ('POST', '/progress/1/investigate'):
+            if (status != 'IN_PROGRESS') return _error(409, '此案件已結束');
+            final loc = body()['location'] as String;
+            final items = locationEvidence[loc];
+            if (items == null) return _error(404, '找不到此調查地點');
+            final fresh = items.where((e) => !collected.contains(e['caseEvidenceId'])).toList();
+            for (final e in fresh) {
+              collected.add(e['caseEvidenceId'] as int);
+            }
+            return _json({'location': loc, 'newlyCollected': fresh, 'totalCollected': collected.length});
+          case ('GET', '/progress/1/inventory'):
+            return _json([
+              for (final items in locationEvidence.values)
+                for (final e in items)
+                  if (collected.contains(e['caseEvidenceId'])) e,
+            ]);
+          case ('POST', '/progress/1/hint'):
+            if (hintsUsed >= hintTexts.length) return _error(409, '目前沒有新的提示，請先收集更多證據');
+            hintsUsed++;
+            return _json({'content': hintTexts[hintsUsed - 1], 'hintLevel': hintsUsed, 'hintsUsed': hintsUsed, 'scorePenaltyPerHint': 50});
+          case ('GET', '/progress/1/hints'):
+            return _json([for (var i = 0; i < hintsUsed; i++) {'caseClueId': i + 1, 'content': hintTexts[i], 'hintLevel': i + 1}]);
+          case ('POST', '/progress/1/accuse'):
+            if (status != 'IN_PROGRESS') return _error(409, '此案件已結束');
+            final suspect = body()['caseSuspectId'] as int;
+            final correct = suspect == murdererId;
+            final wrongBefore = attempts;
+            attempts++;
+            var awarded = 0;
+            if (correct) {
+              awarded = (500 + 100 * collected.length - 50 * hintsUsed - 100 * wrongBefore).clamp(0, 1000);
+              score = awarded;
+              status = 'SOLVED';
+            } else if (attempts >= 3) {
+              status = 'FAILED';
+            }
+            return _json({
+              'correct': correct, 'scoreAwarded': awarded, 'status': status, 'attempts': attempts,
+              'attemptsLeft': status == 'IN_PROGRESS' ? 3 - attempts : 0,
+              'solution': status == 'SOLVED' ? _solution : null,
+            });
+          case ('GET', '/progress/1/solution'):
+            if (status != 'SOLVED') return _error(409, '案件尚未破案');
+            return _json(_solution);
+          case ('GET', '/leaderboard') when req.url.queryParameters.containsKey('caseId'):
+            return _json([
+              if (status == 'SOLVED') {'rank': 1, 'displayName': '福爾摩斯', 'score': score, 'hintsUsed': hintsUsed, 'completedAt': null},
             ]);
           case ('GET', '/leaderboard'):
             return _json([

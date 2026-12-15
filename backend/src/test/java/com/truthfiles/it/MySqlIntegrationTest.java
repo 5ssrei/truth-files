@@ -8,6 +8,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.FileSystemResource;
+import org.springframework.core.io.Resource;
 import org.springframework.jdbc.datasource.init.ScriptUtils;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -47,7 +48,12 @@ public abstract class MySqlIntegrationTest {
     void resetDatabase() throws Exception {
         try (Connection c = dataSource.getConnection()) {
             ScriptUtils.executeSqlScript(c, new FileSystemResource(SCHEMA));
-            ScriptUtils.executeSqlScript(c, new ClassPathResource("it-seed.sql"));
+            ScriptUtils.executeSqlScript(c, seedScript());
         }
+    }
+
+    /** 每個測試前載入的種子資料；子類別可改用正式案件。 */
+    protected Resource seedScript() {
+        return new ClassPathResource("it-seed.sql");
     }
 }

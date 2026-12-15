@@ -1,0 +1,107 @@
+import 'package:flutter/foundation.dart';
+
+import '../api/api_client.dart';
+import '../api/endpoints.dart';
+import '../models/case_models.dart';
+import '../models/game_models.dart';
+
+/// 一個案件的遊戲狀態：進度、地點、證據背包、提示、線索牆連線。
+class GameController extends ChangeNotifier {
+  GameController({required this.caseId, required CaseApi caseApi, required GameApi gameApi})
+      : _caseApi = caseApi,
+        _gameApi = gameApi;
+
+  final int caseId;
+  final CaseApi _caseApi;
+  final GameApi _gameApi;
+
+  CaseDetail? detail;
+  List<Suspect> suspects = const [];
+  List<LocationInfo> locations = const [];
+  Progress? progress;
+  List<EvidenceItem> inventory = [];
+  List<Hint> hints = [];
+
+  /// 線索牆連線（目前只存在記憶體，離開案件後重置）。
+  final Set<BoardLink> links = {};
+
+  bool loading = true;
+  bool busy = false;
+  String? loadError;
+
+  int get totalEvidence => locations.fold(0, (s, l) => s + l.evidenceCount);
+
+  int collectedAt(String location) => inventory.where((e) => e.foundLocation == location).length;
+
+  bool isSearched(LocationInfo l) => collectedAt(l.location) >= l.evidenceCount;
+
+  Future<void> load() async {
+    loading = true;
+    loadError = null;
+    notifyListeners();
+    try {
+      final started = _gameApi.start(caseId);
+      final results = await Future.wait([
+        _caseApi.detail(caseId),
+        _caseApi.suspects(caseId),
+        _gameApi.locations(caseId),
+        started,
+      ]);
+      detail = results[0] as CaseDetail;
+      suspects = results[1] as List<Suspect>;
+      locations = results[2] as List<LocationInfo>;
+      progress = results[3] as Progress;
+      final pid = progress!.progressId;
+      final more = await Future.wait([_gameApi.inventory(pid), _gameApi.usedHints(pid)]);
+      inventory = more[0] as List<EvidenceItem>;
+      hints = more[1] as List<Hint>;
+    } on ApiException catch (e) {
+      loadError = e.message;
+    } finally {
+      loading = false;
+      notifyListeners();
+    }
+  }
+
+  /// 搜查地點，回傳這次新取得的證據。
+  Future<List<EvidenceItem>> investigate(String location) =>
+      _busy(() async {
+        final found = await _gameApi.investigate(progress!.progressId, location);
+        inventory = [...inventory, ...found];
+        return found;
+      });
+
+  Future<Hint> requestHint() => _busy(() async {
+        final (hint, used) = await _gameApi.hint(progress!.progressId);
+        hints = [...hints, hint];
+        progress = progress!.copyWith(hintsUsed: used);
+        return hint;
+      });
+
+  Future<AccusationResult> accuse(int caseSuspectId, String? reasoning) => _busy(() async {
+        final result = await _gameApi.accuse(progress!.progressId, caseSuspectId, reasoning);
+        progress = await _gameApi.progress(progress!.progressId);
+        return result;
+      });
+
+  Future<SolutionReveal> solution() => _gameApi.solution(progress!.progressId);
+
+  Future<List<CaseRankEntry>> caseLeaderboard() => _gameApi.caseLeaderboard(caseId);
+
+  void toggleLink(int evidenceId, int suspectId) {
+    final link = (evidenceId: evidenceId, suspectId: suspectId);
+    if (!links.remove(link)) links.add(link);
+    notifyListeners();
+  }
+
+  Future<T> _busy<T>(Future<T> Function() action) async {
+    busy = true;
+    notifyListeners();
+    try {
+      return await action();
+    } finally {
+      busy = false;
+      notifyListeners();
+    }
+  }
+}

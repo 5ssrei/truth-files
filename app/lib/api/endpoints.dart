@@ -1,5 +1,6 @@
 import '../models/auth_models.dart';
 import '../models/case_models.dart';
+import '../models/game_models.dart';
 import 'api_client.dart';
 
 class AuthApi {
@@ -36,4 +37,45 @@ class CaseApi {
 
   Future<List<LeaderboardEntry>> leaderboard() async =>
       [for (final j in await _api.get('/leaderboard') as List) LeaderboardEntry.fromJson(j as Map<String, dynamic>)];
+}
+
+class GameApi {
+  GameApi(this._api);
+
+  final ApiClient _api;
+
+  Future<Progress> start(int caseId) async => Progress.fromJson(await _api.post('/cases/$caseId/start'));
+
+  Future<Progress> progress(int progressId) async => Progress.fromJson(await _api.get('/progress/$progressId'));
+
+  Future<List<LocationInfo>> locations(int caseId) async =>
+      [for (final j in await _api.get('/cases/$caseId/evidence') as List) LocationInfo.fromJson(j as Map<String, dynamic>)];
+
+  Future<List<EvidenceItem>> investigate(int progressId, String location) async {
+    final res = await _api.post('/progress/$progressId/investigate', {'location': location}) as Map<String, dynamic>;
+    return [for (final j in res['newlyCollected'] as List) EvidenceItem.fromJson(j as Map<String, dynamic>)];
+  }
+
+  Future<List<EvidenceItem>> inventory(int progressId) async =>
+      [for (final j in await _api.get('/progress/$progressId/inventory') as List) EvidenceItem.fromJson(j as Map<String, dynamic>)];
+
+  Future<(Hint, int)> hint(int progressId) async {
+    final j = await _api.post('/progress/$progressId/hint') as Map<String, dynamic>;
+    return (Hint.fromJson(j), (j['hintsUsed'] as num).toInt());
+  }
+
+  Future<List<Hint>> usedHints(int progressId) async =>
+      [for (final j in await _api.get('/progress/$progressId/hints') as List) Hint.fromJson(j as Map<String, dynamic>)];
+
+  Future<AccusationResult> accuse(int progressId, int caseSuspectId, String? reasoning) async =>
+      AccusationResult.fromJson(await _api.post('/progress/$progressId/accuse', {
+        'caseSuspectId': caseSuspectId,
+        if (reasoning != null && reasoning.trim().isNotEmpty) 'reasoning': reasoning.trim(),
+      }));
+
+  Future<SolutionReveal> solution(int progressId) async =>
+      SolutionReveal.fromJson(await _api.get('/progress/$progressId/solution'));
+
+  Future<List<CaseRankEntry>> caseLeaderboard(int caseId) async =>
+      [for (final j in await _api.get('/leaderboard?caseId=$caseId&limit=10') as List) CaseRankEntry.fromJson(j as Map<String, dynamic>)];
 }

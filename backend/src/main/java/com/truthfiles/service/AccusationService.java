@@ -86,6 +86,14 @@ public class AccusationService {
                 p.isInProgress() ? scoring.attemptsLeft(p.getAttempts()) : 0, reveal);
     }
 
+    /** 破案後重新查看解答；尚未破案（含 FAILED）一律拒絕，不揭露答案。 */
+    @Transactional(readOnly = true)
+    public SolutionRevealDto solution(Long userId, Long progressId) {
+        UserCaseProgress p = progressService.owned(userId, progressId, false);
+        if (p.getStatus() != ProgressStatus.SOLVED) throw ApiException.conflict("案件尚未破案");
+        return reveal(solutionRepo.findByCaseId(p.getCaseId()).orElseThrow());
+    }
+
     private SolutionRevealDto reveal(CaseSolution s) {
         CaseSuspect murderer = caseSuspectRepo.findById(s.getMurdererCaseSuspectId()).orElseThrow();
         String name = suspectRepo.findById(murderer.getSuspectId()).map(x -> x.getName()).orElse(null);

@@ -1,0 +1,352 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../../api/api_client.dart';
+import '../../api/endpoints.dart';
+import '../../config/case_assets.dart';
+import '../../state/game_controller.dart';
+import '../../theme/app_colors.dart';
+import '../../theme/app_fonts.dart';
+import '../../theme/breakpoints.dart';
+import '../../widgets/async_section.dart';
+import '../../widgets/buttons.dart';
+import '../../widgets/cork_board.dart';
+import '../../widgets/desk_background.dart';
+import '../../widgets/evidence_slot.dart';
+import '../../widgets/scene_card.dart';
+import '../../widgets/sticky_note.dart';
+import 'accuse_screen.dart';
+import 'game_dialogs.dart';
+import 'result_screen.dart';
+
+/// 調查主畫面：現場調查、證據背包、線索牆、提示、指認。
+/// 手機用分頁切換；平板左側為調查＋背包，右側為線索牆。
+class InvestigationScreen extends StatelessWidget {
+  const InvestigationScreen({super.key, required this.caseId});
+
+  final int caseId;
+
+  @override
+  Widget build(BuildContext context) {
+    return ChangeNotifierProvider(
+      create: (ctx) => GameController(caseId: caseId, caseApi: ctx.read<CaseApi>(), gameApi: ctx.read<GameApi>())..load(),
+      child: const _InvestigationView(),
+    );
+  }
+}
+
+class _InvestigationView extends StatefulWidget {
+  const _InvestigationView();
+
+  @override
+  State<_InvestigationView> createState() => _InvestigationViewState();
+}
+
+class _InvestigationViewState extends State<_InvestigationView> {
+  int? _selectedEvidence;
+  String? _searching;
+
+  void _toast(String msg) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+
+  Future<void> _search(String location) async {
+    final game = context.read<GameController>();
+    setState(() => _searching = location);
+    try {
+      final found = await game.investigate(location);
+      if (mounted) await showFoundEvidence(context, location, found);
+    } on ApiException catch (e) {
+      _toast(e.message);
+    } finally {
+      if (mounted) setState(() => _searching = null);
+    }
+  }
+
+  Future<void> _hint() async {
+    final game = context.read<GameController>();
+    if (!await confirmHint(context, game.hints) || !mounted) return;
+    try {
+      final hint = await game.requestHint();
+      if (mounted) await showHint(context, hint);
+    } on ApiException catch (e) {
+      _toast(e.message);
+    }
+  }
+
+  Future<void> _accuse() async {
+    final game = context.read<GameController>();
+    final ended = await Navigator.of(context).push<bool>(MaterialPageRoute(
+      builder: (_) => ChangeNotifierProvider.value(value: game, child: const AccuseScreen()),
+    ));
+    if (ended == true && mounted) _openResult(game, replace: true);
+  }
+
+  void _openResult(GameController game, {bool replace = false}) {
+    final route = MaterialPageRoute<void>(
+      builder: (_) => ChangeNotifierProvider.value(value: game, child: const ResultScreen()),
+    );
+    replace ? Navigator.of(context).pushReplacement(route) : Navigator.of(context).push(route);
+  }
+
+  void _boardTapEvidence(int id) => setState(() => _selectedEvidence = _selectedEvidence == id ? null : id);
+
+  void _boardTapSuspect(int suspectId) {
+    final e = _selectedEvidence;
+    if (e == null) {
+      _toast('先點一張證據便利貼，再點嫌疑犯照片拉紅線');
+      return;
+    }
+    context.read<GameController>().toggleLink(e, suspectId);
+    setState(() => _selectedEvidence = null);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final game = context.watch<GameController>();
+    if (game.loading) {
+      return const Scaffold(body: DeskBackground(child: Center(child: CircularProgressIndicator())));
+    }
+    if (game.loadError != null || game.progress == null) {
+      return Scaffold(
+        appBar: AppBar(),
+        body: DeskBackground(
+          child: Center(
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              StickyNote.pink(text: game.loadError ?? '載入失敗'),
+              const SizedBox(height: 16),
+              FileOutlineButton(label: '重試', icon: Icons.refresh, onPressed: game.load),
+            ]),
+          ),
+        ),
+      );
+    }
+    final p = game.progress!;
+    final detail = game.detail!;
+    return LayoutBuilder(builder: (context, c) {
+      final tablet = Breakpoints.isTablet(c.maxWidth);
+      final actions = <Widget>[
+        if (p.inProgress) ...[
+          TextButton.icon(
+            key: const Key('hint-button'),
+            onPressed: game.busy ? null : _hint,
+            icon: const Icon(Icons.lightbulb_outline, color: AppColors.gold),
+            label: Text('提示 ${p.hintsUsed}', style: const TextStyle(color: AppColors.gold)),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(right: 12, left: 4),
+            child: RedButton(key: const Key('accuse-button'), label: '指認', icon: Icons.gavel, onPressed: game.busy ? null : _accuse),
+          ),
+        ],
+      ];
+      final banner = p.inProgress
+          ? null
+          : Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+              child: Row(children: [
+                Expanded(child: StickyNote(text: p.solved ? '這個案件你已經破案了。' : '這個案件已結束（指認次數用完）。')),
+                const SizedBox(width: 12),
+                GoldButton(label: '查看結果', onPressed: () => _openResult(game)),
+              ]),
+            );
+
+      final searchTab = _SearchTab(caseCode: detail.caseCode, searching: _searching, onSearch: p.inProgress ? _search : null);
+      const bagTab = _InventoryTab();
+      final boardTab = _BoardTab(
+        selected: _selectedEvidence,
+        onEvidenceTap: _boardTapEvidence,
+        onSuspectTap: _boardTapSuspect,
+      );
+
+      if (tablet) {
+        return Scaffold(
+          appBar: AppBar(title: Text(detail.title), actions: actions),
+          body: DeskBackground(
+            child: Column(children: [
+              ?banner,
+              Expanded(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SizedBox(
+                      width: 400,
+                      child: ListView(
+                        padding: const EdgeInsets.all(16),
+                        children: [
+                          _sectionTitle('現場調查'),
+                          searchTab.buildList(context, game),
+                          const SizedBox(height: 20),
+                          _sectionTitle('證據背包'),
+                          bagTab,
+                        ],
+                      ),
+                    ),
+                    Expanded(child: SingleChildScrollView(padding: const EdgeInsets.all(16), child: boardTab)),
+                  ],
+                ),
+              ),
+            ]),
+          ),
+        );
+      }
+      return DefaultTabController(
+        length: 3,
+        child: Scaffold(
+          appBar: AppBar(
+            title: Text(detail.title, overflow: TextOverflow.ellipsis),
+            actions: actions,
+            bottom: TabBar(
+              labelColor: AppColors.gold,
+              unselectedLabelColor: AppColors.paper.withValues(alpha: 0.6),
+              indicatorColor: AppColors.gold,
+              tabs: [
+                const Tab(text: '現場調查'),
+                Tab(text: '證據 ${game.inventory.length}/${game.totalEvidence}'),
+                const Tab(text: '線索牆'),
+              ],
+            ),
+          ),
+          body: DeskBackground(
+            child: Column(children: [
+              ?banner,
+              Expanded(
+                child: TabBarView(children: [
+                  ListView(padding: const EdgeInsets.all(16), children: [searchTab.buildList(context, game)]),
+                  ListView(padding: const EdgeInsets.all(16), children: const [bagTab]),
+                  SingleChildScrollView(padding: const EdgeInsets.all(12), child: boardTab),
+                ]),
+              ),
+            ]),
+          ),
+        ),
+      );
+    });
+  }
+
+  static Widget _sectionTitle(String t) => Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: Text(t, style: AppFonts.typewriter(const TextStyle(color: AppColors.gold, fontSize: 17))),
+      );
+}
+
+class _SearchTab {
+  const _SearchTab({required this.caseCode, required this.searching, this.onSearch});
+
+  final String caseCode;
+  final String? searching;
+  final void Function(String location)? onSearch;
+
+  Widget buildList(BuildContext context, GameController game) => Column(
+        children: [
+          for (final l in game.locations)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 16),
+              child: SceneCard(
+                key: Key('scene-${l.location}'),
+                location: l.location,
+                collected: game.collectedAt(l.location),
+                total: l.evidenceCount,
+                sceneAsset: CaseAssets.scene(caseCode, l.location),
+                busy: searching == l.location,
+                onSearch: onSearch == null || searching != null ? null : () => onSearch!(l.location),
+              ),
+            ),
+        ],
+      );
+}
+
+class _InventoryTab extends StatelessWidget {
+  const _InventoryTab();
+
+  @override
+  Widget build(BuildContext context) {
+    final game = context.watch<GameController>();
+    final empty = (game.totalEvidence - game.inventory.length).clamp(0, 99);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (game.inventory.isEmpty)
+          const Padding(
+            padding: EdgeInsets.only(bottom: 12),
+            child: StickyNote(text: '背包還是空的。到現場搜查，收集證據吧！'),
+          ),
+        Wrap(
+          spacing: 10,
+          runSpacing: 10,
+          children: [
+            for (final e in game.inventory)
+              EvidenceSlot(label: e.name, icon: _icon(e.category), onTap: () => showEvidenceDetail(context, e)),
+            for (var i = 0; i < empty; i++) const EvidenceSlot(),
+          ],
+        ),
+      ],
+    );
+  }
+
+  static IconData _icon(String category) => switch (category) {
+        'FORENSIC' => Icons.biotech_outlined,
+        'DIGITAL' => Icons.phone_android,
+        'DOCUMENT' => Icons.description_outlined,
+        'TESTIMONY' => Icons.record_voice_over_outlined,
+        _ => Icons.search,
+      };
+}
+
+class _BoardTab extends StatelessWidget {
+  const _BoardTab({required this.selected, required this.onEvidenceTap, required this.onSuspectTap});
+
+  final int? selected;
+  final ValueChanged<int> onEvidenceTap;
+  final ValueChanged<int> onSuspectTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final game = context.watch<GameController>();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          selected == null ? '點便利貼，再點嫌疑犯照片，就能拉一條紅線（再點一次可移除）。' : '已選取證據，請點一位嫌疑犯。',
+          style: AppFonts.serif(TextStyle(color: AppColors.paper.withValues(alpha: 0.8), fontSize: 13)),
+        ),
+        const SizedBox(height: 10),
+        CorkBoard(
+          suspects: game.suspects,
+          evidence: game.inventory,
+          links: game.links,
+          selectedEvidenceId: selected,
+          onEvidenceTap: onEvidenceTap,
+          onSuspectTap: onSuspectTap,
+        ),
+        const SizedBox(height: 8),
+        Text('AI 矛盾分析將於 Phase 6 開放。',
+            style: AppFonts.serif(TextStyle(color: AppColors.paper.withValues(alpha: 0.5), fontSize: 12))),
+      ],
+    );
+  }
+}
+
+/// 案件排行（結果頁使用）。
+class CaseRankList extends StatelessWidget {
+  const CaseRankList({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final game = context.read<GameController>();
+    return AsyncSection(
+      load: game.caseLeaderboard,
+      builder: (context, rows) => Column(
+        children: [
+          for (final r in rows)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Row(children: [
+                SizedBox(width: 44, child: Text('#${r.rank}', style: AppFonts.serif(const TextStyle(color: AppColors.red, fontWeight: FontWeight.w700)))),
+                Expanded(child: Text(r.displayName, style: AppFonts.serif(const TextStyle(color: AppColors.ink)))),
+                Text('${r.score} 分', style: AppFonts.serif(const TextStyle(color: AppColors.ink))),
+              ]),
+            ),
+          if (rows.isEmpty) Text('尚無紀錄', style: AppFonts.serif(const TextStyle(color: AppColors.inkMuted))),
+        ],
+      ),
+    );
+  }
+}

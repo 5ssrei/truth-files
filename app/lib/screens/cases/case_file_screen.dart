@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../api/endpoints.dart';
+import '../../config/case_assets.dart';
 import '../../models/case_models.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_fonts.dart';
@@ -12,9 +13,9 @@ import '../../widgets/desk_background.dart';
 import '../../widgets/paper_card.dart';
 import '../../widgets/polaroid.dart';
 import '../../widgets/stamp.dart';
+import '../game/investigation_screen.dart';
 
 /// 案件檔案：紅木框＋金邊、檔案紙、未結案印章、嫌疑犯拍立得。
-/// 調查／審問／指認流程於 Phase 5 開放。
 class CaseFileScreen extends StatelessWidget {
   const CaseFileScreen({super.key, required this.caseId});
 
@@ -41,8 +42,9 @@ class _CaseFileBody extends StatelessWidget {
   final CaseDetail detail;
   final List<Suspect> suspects;
 
-  void _comingSoon(BuildContext context) => ScaffoldMessenger.of(context)
-      .showSnackBar(const SnackBar(content: Text('調查流程將於 Phase 5 開放')));
+  void _openInvestigation(BuildContext context) => Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => InvestigationScreen(caseId: detail.caseId)),
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -74,9 +76,28 @@ class _CaseFileBody extends StatelessWidget {
                 ],
               ),
               const Divider(color: AppColors.paperShade, height: 28),
-              _field('地點', detail.location ?? '—'),
-              _field('難度', '★' * detail.difficulty),
-              _field('滿分', '${detail.maxScore}'),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Polaroid(
+                    name: '死者',
+                    imageAsset: CaseAssets.victim(detail.caseCode),
+                    width: tablet ? 130 : 110,
+                    rotation: -0.05,
+                  ),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _field('地點', detail.location ?? '—'),
+                        _field('難度', '★' * detail.difficulty),
+                        _field('滿分', '${detail.maxScore}'),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
               const SizedBox(height: 12),
               Text(detail.background,
                   style: AppFonts.serif(const TextStyle(color: AppColors.ink, fontSize: 15, height: 1.7))),
@@ -85,8 +106,12 @@ class _CaseFileBody extends StatelessWidget {
                 spacing: 12,
                 runSpacing: 10,
                 children: [
-                  RedButton(label: '現場調查', icon: Icons.search, onPressed: () => _comingSoon(context)),
-                  GoldButton(label: '接受委託', icon: Icons.assignment_turned_in_outlined, onPressed: () => _comingSoon(context)),
+                  RedButton(
+                    key: const Key('open-investigation'),
+                    label: '接受委託・開始調查',
+                    icon: Icons.search,
+                    onPressed: () => _openInvestigation(context),
+                  ),
                 ],
               ),
             ],

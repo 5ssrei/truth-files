@@ -129,6 +129,22 @@ public class ProgressService {
         return new HintResponse(next.content(), next.hintLevel(), p.getHintsUsed(), scoring.hintPenalty());
     }
 
+    /** 已使用過的提示（依使用順序），讓 APP 重新開啟時仍可看到。 */
+    @Transactional(readOnly = true)
+    public List<HintDto> usedHints(Long userId, Long progressId) {
+        UserCaseProgress p = owned(userId, progressId, false);
+        List<Long> ids = logRepo.findByProgressIdAndActionType(p.getId(), ActionType.REQUEST_HINT).stream()
+                .sorted(java.util.Comparator.comparing(InvestigationLog::getId))
+                .map(InvestigationLog::getDetail)
+                .filter(d -> d != null && d.startsWith(CLUE_PREFIX))
+                .map(d -> Long.valueOf(d.substring(CLUE_PREFIX.length())))
+                .toList();
+        if (ids.isEmpty()) return List.of();
+        Map<Long, HintDto> byId = caseClueRepo.findHintsByIds(ids).stream()
+                .collect(Collectors.toMap(HintDto::caseClueId, Function.identity()));
+        return ids.stream().map(byId::get).filter(java.util.Objects::nonNull).toList();
+    }
+
     /** 取得屬於此玩家的進度；他人的進度一律回 404，不透露是否存在。 */
     UserCaseProgress owned(Long userId, Long progressId, boolean forUpdate) {
         return (forUpdate ? progressRepo.findByIdForUpdate(progressId) : progressRepo.findById(progressId))

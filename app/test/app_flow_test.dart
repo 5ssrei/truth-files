@@ -18,6 +18,8 @@ Future<FakeBackend> pumpApp(WidgetTester tester, {Size size = phone, String? sto
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   final backend = FakeBackend();
+  // 先卸載前一個 APP，避免同一個測試裡重複呼叫時沿用舊的狀態與畫面堆疊
+  await tester.pumpWidget(const SizedBox());
   await tester.pumpWidget(TruthFilesApp(
     api: ApiClient(baseUrl: 'http://test/api', client: backend.client),
     storage: MemoryTokenStorage(storedToken),
@@ -119,8 +121,9 @@ void main() {
       await tester.tap(find.text('雨夜畫廊').first);
       await tester.pumpAndSettle();
       expect(find.text('未結案'), findsWidgets);
-      expect(find.byType(Polaroid), findsNWidgets(4));
-      expect(find.byType(PlaceholderPortrait), findsNWidgets(4));
+      // 4 名嫌疑犯＋1 張死者照片，正式圖尚未提供，全部為佔位圖
+      expect(find.byType(Polaroid), findsNWidgets(5));
+      expect(find.byType(PlaceholderPortrait), findsNWidgets(5));
       expect(tester.takeException(), isNull);
     }
   });

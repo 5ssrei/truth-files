@@ -3,10 +3,12 @@ package com.truthfiles.controller;
 import com.truthfiles.dto.AccusationResultDto;
 import com.truthfiles.dto.AccuseRequest;
 import com.truthfiles.dto.EvidenceDto;
+import com.truthfiles.dto.HintDto;
 import com.truthfiles.dto.HintResponse;
 import com.truthfiles.dto.InvestigateRequest;
 import com.truthfiles.dto.InvestigateResponse;
 import com.truthfiles.dto.ProgressDto;
+import com.truthfiles.dto.SolutionRevealDto;
 import com.truthfiles.exception.ApiException;
 import com.truthfiles.security.AuthUser;
 import com.truthfiles.service.AccusationService;
@@ -48,6 +50,16 @@ public class ProgressController {
     @PostMapping("/hint")
     public HintResponse hint(@AuthenticationPrincipal AuthUser user, @PathVariable Long progressId) {
         return progress.hint(user.id(), progressId);
+    }
+
+    @GetMapping("/hints")
+    public List<HintDto> hints(@AuthenticationPrincipal AuthUser user, @PathVariable Long progressId) {
+        return progress.usedHints(user.id(), progressId);
+    }
+
+    @GetMapping("/solution")
+    public SolutionRevealDto solution(@AuthenticationPrincipal AuthUser user, @PathVariable Long progressId) {
+        return accusations.solution(user.id(), progressId);
     }
 
     @PostMapping("/accuse")
