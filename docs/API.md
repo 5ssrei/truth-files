@@ -27,7 +27,7 @@
 | GET | /api/progress/{pid}/dialogue/{caseSuspectId} | 是 | 與該嫌疑犯的對話紀錄 `{messages[],questionsLeft}`（只含 PLAYER／SUSPECT） |
 | POST | /api/progress/{pid}/analyze | 是 | AI 證據分析 `{caseEvidenceIds:[2～3 件已取得證據]}` → `{analysis,analysesLeft}`，不扣分 |
 | GET | /api/progress/{pid}/analyze | 是 | 剩餘分析次數 `{analysesLeft}` |
-| GET | /api/leaderboard | 否 | 全站排行；`?caseId=1` 為單一案件排行；`limit` 1–100。含示範玩家（見 README） |
+| GET | /api/leaderboard | 否 | 全站排行；`?caseId=1` 為單一案件排行；`limit` 1–100。含示範玩家（見 DEPLOYMENT.md） |
 | GET | /api/me | 是 | 個人資料與遊戲紀錄 |
 | GET | /api/stats/traffic | 否 | 交通事故統計（年度／縣市／時段／肇因），附資料來源與顯名聲明 |
 | GET | /api/police-db/options | 是 | 警政資料庫可選條件（年度、事故類別、縣市、天候、道路、事故類型、肇因、分組方式）＋ minCell ＋ sources |

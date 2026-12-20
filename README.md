@@ -52,11 +52,6 @@ powershell -ExecutionPolicy Bypass -File deploy\start.ps1
 - 停止：`deploy\stop.ps1`（資料保留；**不要**用 `docker compose down -v`）。
 - 換密碼、備份還原、匯入交通事故資料：見 [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)；玩法見 [docs/USER_GUIDE.md](docs/USER_GUIDE.md)。
 
-## 排行榜含示範資料
-排行榜中有 46 位**示範玩家**（`users.is_demo = TRUE`，帳號 `demo_01`～`demo_46`），是為了展示名次而建立，**不是真人，也不是真實遊玩紀錄**；帳號無法登入。分數依遊戲的計分公式算出。報告引用排行榜時請註明「排行榜含示範資料」。
-- 新增：`powershell -ExecutionPolicy Bypass -File deploy\demo-data.ps1`
-- 移除：`powershell -ExecutionPolicy Bypass -File deploy\demo-data.ps1 -Remove`（不影響真實玩家與交通事故資料）
-
 ## 文件
 - [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md)
 - [docs/ERD.md](docs/ERD.md)
