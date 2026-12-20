@@ -4,7 +4,7 @@ Flutter 手機／平板偵探推理遊戲。玩家調查現場、收集證據、
 後端使用 Spring Boot + MySQL 8，AI 由後端呼叫 Google Gemini API，並整合台灣政府開放資料（警政署道路交通事故 A1／A2）做統計背景分析。
 
 > 目前進度：**Phase 1–10 完成**（後端、APP、AI 審問、40 萬筆交通事故資料、效能測試、遊戲內警政資料庫與案件 TF-002、Docker 一鍵啟動網頁版）。學校 VM 部署待確認，詳見 [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md)。
-
+   
 ## 技術架構
 | 層級 | 技術 |
 |---|---|
