@@ -9,6 +9,6 @@ void main() {
   WidgetsFlutterBinding.ensureInitialized();
   runApp(TruthFilesApp(
     api: ApiClient(baseUrl: Env.apiBaseUrl),
-    storage: SecureTokenStorage(),
+    storage: DeviceTokenStorage(),
   ));
 }

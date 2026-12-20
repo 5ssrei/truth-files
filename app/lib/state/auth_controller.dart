@@ -12,7 +12,7 @@ class AuthController extends ChangeNotifier {
   AuthController({required ApiClient api, required TokenStorage storage})
       : _api = api,
         _authApi = AuthApi(api),
-        _storage = storage {
+        _storage = FallbackTokenStorage(storage) {
     _api.onUnauthorized = () => logout(message: '登入已過期，請重新登入');
   }
 

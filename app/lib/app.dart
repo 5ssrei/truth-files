@@ -18,7 +18,7 @@ class TruthFilesApp extends StatelessWidget {
   final ApiClient api;
   final TokenStorage storage;
 
-  /// 遊戲說明是否看過（預設存在安全儲存；測試可傳入記憶體版本）。
+  /// 遊戲說明是否看過（預設存在這台裝置；測試可傳入記憶體版本）。
   final GuidePrefs? prefs;
 
   @override
@@ -29,7 +29,7 @@ class TruthFilesApp extends StatelessWidget {
         Provider<CaseApi>(create: (_) => CaseApi(api)),
         Provider<GameApi>(create: (_) => GameApi(api)),
         Provider<PoliceDbApi>(create: (_) => PoliceDbApi(api)),
-        Provider<GuidePrefs>.value(value: prefs ?? SecureGuidePrefs()),
+        Provider<GuidePrefs>.value(value: prefs ?? DeviceGuidePrefs()),
         ChangeNotifierProvider<AuthController>(
           create: (_) => AuthController(api: api, storage: storage)..restore(),
         ),

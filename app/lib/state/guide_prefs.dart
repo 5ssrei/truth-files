@@ -1,4 +1,4 @@
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'local_store.dart';
 
 /// 記錄玩家是否看過遊戲說明、看過哪些案件的特別規則（只存在這台裝置）。
 abstract class GuidePrefs {
@@ -8,10 +8,12 @@ abstract class GuidePrefs {
   Future<void> markCaseRulesSeen(String caseCode);
 }
 
-class SecureGuidePrefs implements GuidePrefs {
+class DeviceGuidePrefs implements GuidePrefs {
+  DeviceGuidePrefs([LocalStore? store]) : _store = store ?? LocalStore.forPlatform();
+
   static const _guideKey = 'truth_files_guide_seen';
   static const _rulesKey = 'truth_files_case_rules_seen';
-  final _storage = const FlutterSecureStorage();
+  final LocalStore _store;
 
   @override
   Future<bool> guideSeen() async => await _read(_guideKey) == '1';
@@ -32,7 +34,7 @@ class SecureGuidePrefs implements GuidePrefs {
   // 儲存失敗（例如瀏覽器不支援）時當作沒看過，最多就是再顯示一次說明
   Future<String?> _read(String key) async {
     try {
-      return await _storage.read(key: key);
+      return await _store.read(key);
     } catch (_) {
       return null;
     }
@@ -40,7 +42,7 @@ class SecureGuidePrefs implements GuidePrefs {
 
   Future<void> _write(String key, String value) async {
     try {
-      await _storage.write(key: key, value: value);
+      await _store.write(key, value);
     } catch (_) {}
   }
 }
