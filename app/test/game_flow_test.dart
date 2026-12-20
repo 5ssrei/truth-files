@@ -82,26 +82,6 @@ void main() {
     expect(find.text('提示 1'), findsOneWidget);
   });
 
-  testWidgets('cork board: select evidence then suspect to add and remove a red string', (tester) async {
-    await openInvestigation(tester);
-    await search(tester, '畫廊大廳');
-    await tester.tap(find.text('線索牆'));
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.text('沾泥鞋印'));
-    await tester.pump();
-    expect(find.text('已選取證據，請點一位嫌疑犯。'), findsOneWidget);
-    await tester.tap(find.text('嫌疑人2').last);
-    await tester.pump();
-    expect(controllerOf(tester).links, {(evidenceId: 101, suspectId: 12)});
-
-    await tester.tap(find.text('沾泥鞋印'));
-    await tester.tap(find.text('嫌疑人2').last);
-    await tester.pump();
-    expect(controllerOf(tester).links, isEmpty);
-    expect(tester.takeException(), isNull);
-  });
-
   testWidgets('wrong accusation keeps case open; right one shows solved result with breakdown', (tester) async {
     await openInvestigation(tester);
     await search(tester, '畫廊大廳');

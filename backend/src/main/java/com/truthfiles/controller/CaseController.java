@@ -26,7 +26,7 @@ public class CaseController {
 
     @GetMapping
     public List<CaseSummaryDto> list() {
-        return cases.listPublished();
+        return cases.list();
     }
 
     @GetMapping("/{caseId}")

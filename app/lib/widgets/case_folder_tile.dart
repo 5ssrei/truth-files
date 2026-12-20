@@ -13,14 +13,15 @@ class CaseFolderTile extends StatelessWidget {
   final VoidCallback? onTap;
   final String statusLabel;
 
-  static const _folder = Color(0xFFD9B871);
-  static const _folderEdge = Color(0xFFB8964E);
+  // 封存檔案用褪色的牛皮紙，和可以開啟的案件區分
+  Color get _folder => caseSummary.locked ? const Color(0xFFC4B594) : const Color(0xFFD9B871);
+  Color get _folderEdge => caseSummary.locked ? const Color(0xFF978A6C) : const Color(0xFFB8964E);
 
   @override
   Widget build(BuildContext context) {
     return Semantics(
       button: true,
-      label: '案件 ${caseSummary.title}',
+      label: '案件 ${caseSummary.title}${caseSummary.locked ? '，尚未解密' : ''}',
       child: GestureDetector(
         onTap: onTap,
         child: Column(
@@ -29,9 +30,9 @@ class CaseFolderTile extends StatelessWidget {
             Container(
               margin: const EdgeInsets.only(left: 12),
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 color: _folder,
-                borderRadius: BorderRadius.vertical(top: Radius.circular(6)),
+                borderRadius: const BorderRadius.vertical(top: Radius.circular(6)),
               ),
               child: Text(caseSummary.caseCode,
                   style: AppFonts.typewriter(const TextStyle(color: AppColors.ink, fontSize: 12, letterSpacing: 1))),
@@ -63,7 +64,7 @@ class CaseFolderTile extends StatelessWidget {
                         Text(caseSummary.summary,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style: AppFonts.serif(const TextStyle(color: AppColors.inkMuted, fontSize: 13))),
+                            style: AppFonts.serif(TextStyle(color: caseSummary.locked ? AppColors.ink : AppColors.inkMuted, fontSize: 13))),
                         const SizedBox(height: 8),
                         Text('難度 ${'★' * caseSummary.difficulty}${'☆' * (5 - caseSummary.difficulty).clamp(0, 5)}',
                             style: const TextStyle(color: AppColors.red, fontSize: 13)),
@@ -71,7 +72,14 @@ class CaseFolderTile extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 8),
-                  Stamp(text: statusLabel, fontSize: 12, animate: false),
+                  Column(children: [
+                    Stamp(text: statusLabel, fontSize: 12, animate: false),
+                    if (caseSummary.locked)
+                      const Padding(
+                        padding: EdgeInsets.only(top: 14),
+                        child: Icon(Icons.lock_outline, color: AppColors.inkMuted, size: 20),
+                      ),
+                  ]),
                 ],
               ),
             ),

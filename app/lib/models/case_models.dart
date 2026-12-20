@@ -1,5 +1,5 @@
 class CaseSummary {
-  const CaseSummary({required this.caseId, required this.caseCode, required this.title, required this.summary, this.location, required this.difficulty, required this.maxScore});
+  const CaseSummary({required this.caseId, required this.caseCode, required this.title, required this.summary, this.location, required this.difficulty, required this.maxScore, this.locked = false});
 
   final int caseId;
   final String caseCode;
@@ -9,6 +9,9 @@ class CaseSummary {
   final int difficulty;
   final int maxScore;
 
+  /// 封存檔案：只能看到列表上的公開摘要，不能開啟或遊玩。
+  final bool locked;
+
   factory CaseSummary.fromJson(Map<String, dynamic> j) => CaseSummary(
         caseId: (j['caseId'] as num).toInt(),
         caseCode: j['caseCode'] as String,
@@ -16,7 +19,8 @@ class CaseSummary {
         summary: j['summary'] as String,
         location: j['location'] as String?,
         difficulty: (j['difficulty'] as num).toInt(),
-        maxScore: (j['maxScore'] as num).toInt(),
+        maxScore: (j['maxScore'] as num?)?.toInt() ?? 0, // 封存檔案不提供滿分
+        locked: j['status'] == 'LOCKED',
       );
 }
 

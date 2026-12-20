@@ -7,6 +7,7 @@ import '../../models/police_db_models.dart';
 import '../../models/stats_models.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_fonts.dart';
+import '../../theme/paper_field_style.dart';
 import '../../widgets/async_section.dart';
 import '../../widgets/buttons.dart';
 import '../../widgets/data_attribution.dart';
@@ -188,15 +189,10 @@ class _QueryFormState extends State<_QueryForm> {
         initialValue: value,
         isExpanded: true,
         menuMaxHeight: 360,
-        decoration: InputDecoration(
-          labelText: label,
-          isDense: true,
-          filled: true,
-          fillColor: AppColors.photoFrame,
-          border: const OutlineInputBorder(),
-        ),
-        style: AppFonts.serif(const TextStyle(color: AppColors.ink, fontSize: 14)),
-        dropdownColor: AppColors.photoFrame,
+        decoration: PaperFieldStyle.decoration(label: label),
+        style: PaperFieldStyle.input,
+        dropdownColor: PaperFieldStyle.fill,
+        iconEnabledColor: AppColors.inkMuted,
         items: [
           DropdownMenuItem<T?>(value: null, child: Text(anyLabel)),
           for (final v in items) DropdownMenuItem<T?>(value: v, child: Text(text(v), overflow: TextOverflow.ellipsis)),

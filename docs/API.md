@@ -8,7 +8,7 @@
 |---|---|---|---|
 | POST | /api/auth/register | 否 | 註冊 `{username,email,password,displayName}` → 201 + token |
 | POST | /api/auth/login | 否 | 登入 `{username,password}`（username 可填 Email）→ token |
-| GET | /api/cases | 否 | 已發布案件列表 |
+| GET | /api/cases | 否 | 案件列表。`status`：`PUBLISHED` 可遊玩；`LOCKED` 為封存檔案，排在後面，`location`、`maxScore` 為 null |
 | GET | /api/cases/{id} | 否 | 案件背景 |
 | GET | /api/cases/{id}/suspects | 否 | 嫌疑犯公開資料（不含 secret_notes、ai_persona_prompt） |
 | GET | /api/cases/{id}/evidence | 否 | 可調查地點與證據數量（不含證據內容） |
@@ -20,17 +20,23 @@
 | GET | /api/progress/{pid}/hints | 是 | 已使用過的提示（依使用順序） |
 | POST | /api/progress/{pid}/accuse | 是 | `{caseSuspectId,reasoning}` 指認兇手（Transaction + 列鎖定） |
 | GET | /api/progress/{pid}/solution | 是 | 破案後重新查看解答；未破案（含 FAILED）回 409 |
+| GET | /api/progress/{pid}/board-links | 是 | 線索牆紅線 `[{caseEvidenceId,caseSuspectId}]`（玩家自己連的，不影響計分） |
+| PUT | /api/progress/{pid}/board-links/{caseEvidenceId}/{caseSuspectId} | 是 | 新增紅線（冪等，204）；證據未取得或嫌疑犯不屬於本案回 400 |
+| DELETE | /api/progress/{pid}/board-links/{caseEvidenceId}/{caseSuspectId} | 是 | 移除紅線（冪等，204） |
 | POST | /api/progress/{pid}/dialogue | 是 | AI 審問 `{caseSuspectId,message(≤200字),presentedEvidenceId?}` → `{question,reply,questionsLeft}` |
 | GET | /api/progress/{pid}/dialogue/{caseSuspectId} | 是 | 與該嫌疑犯的對話紀錄 `{messages[],questionsLeft}`（只含 PLAYER／SUSPECT） |
 | POST | /api/progress/{pid}/analyze | 是 | AI 證據分析 `{caseEvidenceIds:[2～3 件已取得證據]}` → `{analysis,analysesLeft}`，不扣分 |
 | GET | /api/progress/{pid}/analyze | 是 | 剩餘分析次數 `{analysesLeft}` |
-| GET | /api/leaderboard | 否 | 全站排行；`?caseId=1` 為單一案件排行；`limit` 1–100 |
+| GET | /api/leaderboard | 否 | 全站排行；`?caseId=1` 為單一案件排行；`limit` 1–100。含示範玩家（見 README） |
 | GET | /api/me | 是 | 個人資料與遊戲紀錄 |
 | GET | /api/stats/traffic | 否 | 交通事故統計（年度／縣市／時段／肇因），附資料來源與顯名聲明 |
 | GET | /api/police-db/options | 是 | 警政資料庫可選條件（年度、事故類別、縣市、天候、道路、事故類型、肇因、分組方式）＋ minCell ＋ sources |
 | POST | /api/police-db/query | 是 | `{filter:{year?,accidentClass?,county?,month?,hourFrom?,hourTo?,weather?,roadType?,accidentType?,primaryCause?},groupBy?,progressId?}` → 只回統計；每人每分鐘 30 次（429） |
 | GET | /api/progress/{pid}/data-checks | 是 | 本案查證任務 `{checks[],completed,total,sources}`（不含答案與計算方式） |
 | POST | /api/progress/{pid}/data-checks/{checkId} | 是 | `{answer}` 送出查證；答對解鎖證據（Transaction + 列鎖定） |
+
+### 封存檔案（LOCKED）
+TF-003～TF-008 只在列表顯示公開摘要。對封存案件呼叫詳情、嫌疑犯、證據、開案、單一案件排行，或任何以其進度操作的 API（指認、查證、審問等），一律回 **423** `此檔案尚未解密`。
 
 ### 交通統計回應（`/api/stats/traffic`）
 - `totalRows`、`earliest`、`latest`、`byYear[]`（year、accidentClass、accidents、deaths、injuries）、`byCounty[]`（county、accidents、avgCasualty）、`byHour[]`（hour、accidents）、`topCauses[]`（前 10：cause、accidents）。

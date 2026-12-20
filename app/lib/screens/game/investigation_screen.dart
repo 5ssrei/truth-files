@@ -16,6 +16,7 @@ import '../../widgets/evidence_slot.dart';
 import '../../widgets/scene_card.dart';
 import '../../widgets/sticky_note.dart';
 import '../../models/case_models.dart';
+import '../../models/game_models.dart';
 import '../../widgets/polaroid.dart';
 import 'accuse_screen.dart';
 import 'analysis_dialog.dart';
@@ -114,8 +115,21 @@ class _InvestigationViewState extends State<_InvestigationView> {
       _toast('先點一張證據便利貼，再點嫌疑犯照片拉紅線');
       return;
     }
-    context.read<GameController>().toggleLink(e, suspectId);
     setState(() => _selectedEvidence = null);
+    _toggleLink((evidenceId: e, suspectId: suspectId));
+  }
+
+  Future<void> _toggleLink(BoardLink link) async {
+    try {
+      await context.read<GameController>().toggleLink(link);
+    } on ApiException catch (e) {
+      if (mounted) _toast('紅線沒有儲存：${e.message}');
+    }
+  }
+
+  void _boardOpenEvidence(int id) {
+    final item = context.read<GameController>().inventory.firstWhere((e) => e.caseEvidenceId == id);
+    showEvidenceDetail(context, item);
   }
 
   @override
@@ -174,7 +188,10 @@ class _InvestigationViewState extends State<_InvestigationView> {
       final boardTab = _BoardTab(
         selected: _selectedEvidence,
         onEvidenceTap: _boardTapEvidence,
+        onEvidenceDoubleTap: _boardOpenEvidence,
         onSuspectTap: _boardTapSuspect,
+        onLinkTap: _toggleLink,
+        onCancel: () => setState(() => _selectedEvidence = null),
       );
 
       if (tablet) {
@@ -374,11 +391,21 @@ class _SuspectsTab extends StatelessWidget {
 }
 
 class _BoardTab extends StatelessWidget {
-  const _BoardTab({required this.selected, required this.onEvidenceTap, required this.onSuspectTap});
+  const _BoardTab({
+    required this.selected,
+    required this.onEvidenceTap,
+    required this.onEvidenceDoubleTap,
+    required this.onSuspectTap,
+    required this.onLinkTap,
+    required this.onCancel,
+  });
 
   final int? selected;
   final ValueChanged<int> onEvidenceTap;
+  final ValueChanged<int> onEvidenceDoubleTap;
   final ValueChanged<int> onSuspectTap;
+  final ValueChanged<BoardLink> onLinkTap;
+  final VoidCallback onCancel;
 
   @override
   Widget build(BuildContext context) {
@@ -386,9 +413,43 @@ class _BoardTab extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          selected == null ? '點便利貼，再點嫌疑犯照片，就能拉一條紅線（再點一次可移除）。' : '已選取證據，請點一位嫌疑犯。',
-          style: AppFonts.serif(TextStyle(color: AppColors.paper.withValues(alpha: 0.8), fontSize: 13)),
+        // 高度固定，選取便利貼時線索牆不會上下跳動
+        SizedBox(
+          height: 60,
+          child: selected == null
+              ? Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text('點一下便利貼，再點嫌疑犯照片拉紅線；點紅線可取消。點兩下便利貼看完整內容。',
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppFonts.serif(TextStyle(color: AppColors.paper.withValues(alpha: 0.8), fontSize: 13))),
+                )
+              : Container(
+                  key: const Key('linking-banner'),
+                  padding: const EdgeInsets.only(left: 12),
+                  decoration: BoxDecoration(
+                    color: AppColors.stickyYellow,
+                    border: Border.all(color: AppColors.stamp, width: 2),
+                  ),
+                  child: Row(children: [
+                    const Icon(Icons.timeline, color: AppColors.stamp, size: 20),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        '連線中：${game.inventory.firstWhere((e) => e.caseEvidenceId == selected).name}\n請點一位嫌疑犯',
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppFonts.serif(
+                            const TextStyle(color: AppColors.ink, fontSize: 13, height: 1.35, fontWeight: FontWeight.w700)),
+                      ),
+                    ),
+                    TextButton(
+                      key: const Key('linking-cancel'),
+                      onPressed: onCancel,
+                      child: Text('取消', style: AppFonts.serif(const TextStyle(color: AppColors.red))),
+                    ),
+                  ]),
+                ),
         ),
         const SizedBox(height: 10),
         CorkBoard(
@@ -397,7 +458,9 @@ class _BoardTab extends StatelessWidget {
           links: game.links,
           selectedEvidenceId: selected,
           onEvidenceTap: onEvidenceTap,
+          onEvidenceDoubleTap: onEvidenceDoubleTap,
           onSuspectTap: onSuspectTap,
+          onLinkTap: onLinkTap,
         ),
       ],
     );

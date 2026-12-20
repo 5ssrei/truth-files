@@ -58,7 +58,7 @@ class SecurityWebTest {
 
     @Test
     void publicCaseListNeedsNoToken() throws Exception {
-        when(caseService.listPublished()).thenReturn(List.of());
+        when(caseService.list()).thenReturn(List.of());
         mvc.perform(get("/api/cases")).andExpect(status().isOk());
     }
 

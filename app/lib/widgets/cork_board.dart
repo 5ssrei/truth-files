@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -9,8 +10,11 @@ import '../theme/app_fonts.dart';
 import 'polaroid.dart';
 
 /// 軟木塞線索牆：上排嫌疑犯拍立得、下方證據便利貼，玩家可用紅線把證據連到嫌疑犯。
-/// 操作：先點便利貼（選取），再點拍立得 → 新增／移除紅線。
-class CorkBoard extends StatelessWidget {
+/// 操作（滑鼠與觸控相同）：
+/// - 單擊便利貼選取，再點拍立得 → 新增／移除紅線
+/// - 雙擊便利貼 → 開啟詳情（不會觸發選取）
+/// - 點紅線 → 移除這條線
+class CorkBoard extends StatefulWidget {
   const CorkBoard({
     super.key,
     required this.suspects,
@@ -18,7 +22,9 @@ class CorkBoard extends StatelessWidget {
     required this.links,
     this.selectedEvidenceId,
     this.onEvidenceTap,
+    this.onEvidenceDoubleTap,
     this.onSuspectTap,
+    this.onLinkTap,
   });
 
   final List<Suspect> suspects;
@@ -26,7 +32,15 @@ class CorkBoard extends StatelessWidget {
   final Set<BoardLink> links;
   final int? selectedEvidenceId;
   final ValueChanged<int>? onEvidenceTap;
+  final ValueChanged<int>? onEvidenceDoubleTap;
   final ValueChanged<int>? onSuspectTap;
+  final ValueChanged<BoardLink>? onLinkTap;
+
+  /// 兩次點擊在這段時間內視為雙擊。
+  static const doubleTapWindow = Duration(milliseconds: 300);
+
+  /// 點擊位置離紅線多近算點到線（手指也容易點中）。
+  static const _lineHitDistance = 14.0;
 
   static const _pad = 16.0;
   static const _gap = 10.0;
@@ -34,7 +48,67 @@ class CorkBoard extends StatelessWidget {
   static const _noteH = 78.0;
 
   @override
+  State<CorkBoard> createState() => _CorkBoardState();
+}
+
+class _CorkBoardState extends State<CorkBoard> {
+  static const _pad = CorkBoard._pad, _gap = CorkBoard._gap, _noteW = CorkBoard._noteW, _noteH = CorkBoard._noteH;
+
+  /// 已點一下、還在等是否有第二下的便利貼。
+  int? _pendingNote;
+  Timer? _pendingTimer;
+
+  @override
+  void dispose() {
+    _pendingTimer?.cancel();
+    super.dispose();
+  }
+
+  void _tapNote(int id) {
+    final second = _pendingNote == id;
+    _clearPending();
+    if (second) {
+      widget.onEvidenceDoubleTap?.call(id);
+      return;
+    }
+    _pendingNote = id;
+    _pendingTimer = Timer(CorkBoard.doubleTapWindow, _commitPending);
+  }
+
+  /// 確定是單擊：時間到，或玩家已經接著點嫌疑犯（不必等時間到）。
+  void _commitPending() {
+    final id = _pendingNote;
+    _clearPending();
+    if (id != null) widget.onEvidenceTap?.call(id);
+  }
+
+  void _clearPending() {
+    _pendingTimer?.cancel();
+    _pendingTimer = null;
+    _pendingNote = null;
+  }
+
+  void _tapSuspect(int id) {
+    _commitPending();
+    widget.onSuspectTap?.call(id);
+  }
+
+  void _tapBoard(Offset at, List<_BoardLine> lines) {
+    _BoardLine? nearest;
+    var best = CorkBoard._lineHitDistance;
+    for (final l in lines) {
+      final d = l.distanceTo(at);
+      if (d <= best) {
+        best = d;
+        nearest = l;
+      }
+    }
+    if (nearest != null) widget.onLinkTap?.call(nearest.link);
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final suspects = widget.suspects, evidence = widget.evidence;
     return LayoutBuilder(builder: (context, c) {
       final w = c.maxWidth;
       final n = math.max(suspects.length, 1);
@@ -63,10 +137,10 @@ class CorkBoard extends StatelessWidget {
       final rows = (evidence.length / cols).ceil();
       final height = math.max(notesTop + rows * (_noteH + _gap + 6) + _pad, notesTop + _noteH);
 
-      final lines = <(Offset, Offset)>[
-        for (final l in links)
+      final lines = <_BoardLine>[
+        for (final l in widget.links)
           if (noteRects[l.evidenceId] != null && photoCenter[l.suspectId] != null)
-            (noteRects[l.evidenceId]! + const Offset(_noteW / 2, 6), photoCenter[l.suspectId]!),
+            _BoardLine(l, noteRects[l.evidenceId]! + const Offset(_noteW / 2, 6), photoCenter[l.suspectId]!),
       ];
 
       return SizedBox(
@@ -74,7 +148,13 @@ class CorkBoard extends StatelessWidget {
         height: height,
         child: Stack(
           children: [
-            const Positioned.fill(child: _CorkTexture()),
+            Positioned.fill(
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTapUp: widget.onLinkTap == null ? null : (d) => _tapBoard(d.localPosition, lines),
+                child: const _CorkTexture(),
+              ),
+            ),
             for (var i = 0; i < suspects.length; i++)
               Positioned(
                 left: suspectRects[suspects[i].caseSuspectId]!.dx,
@@ -84,7 +164,7 @@ class CorkBoard extends StatelessWidget {
                   imageAsset: suspects[i].assetPath,
                   width: pw,
                   rotation: (i.isEven ? -1 : 1) * 0.03,
-                  onTap: onSuspectTap == null ? null : () => onSuspectTap!(suspects[i].caseSuspectId),
+                  onTap: widget.onSuspectTap == null ? null : () => _tapSuspect(suspects[i].caseSuspectId),
                 ),
               ),
             for (var i = 0; i < evidence.length; i++)
@@ -92,11 +172,12 @@ class CorkBoard extends StatelessWidget {
                 left: noteRects[evidence[i].caseEvidenceId]!.dx,
                 top: noteRects[evidence[i].caseEvidenceId]!.dy,
                 child: _EvidenceNote(
+                  key: Key('note-${evidence[i].caseEvidenceId}'),
                   item: evidence[i],
                   pink: i % 3 == 1,
                   rotation: ((i * 37) % 7 - 3) * 0.01,
-                  selected: evidence[i].caseEvidenceId == selectedEvidenceId,
-                  onTap: onEvidenceTap == null ? null : () => onEvidenceTap!(evidence[i].caseEvidenceId),
+                  selected: evidence[i].caseEvidenceId == widget.selectedEvidenceId,
+                  onTap: widget.onEvidenceTap == null ? null : () => _tapNote(evidence[i].caseEvidenceId),
                 ),
               ),
             // 紅線畫在最上層，看起來像釘在照片與便利貼上
@@ -108,8 +189,30 @@ class CorkBoard extends StatelessWidget {
   }
 }
 
+/// 一條紅線（從便利貼到照片，微微下垂的曲線）；畫線與點擊判斷共用同一個形狀。
+class _BoardLine {
+  const _BoardLine(this.link, this.from, this.to);
+
+  final BoardLink link;
+  final Offset from;
+  final Offset to;
+
+  Path get path => Path()
+    ..moveTo(from.dx, from.dy)
+    ..quadraticBezierTo((from.dx + to.dx) / 2, (from.dy + to.dy) / 2 + 18, to.dx, to.dy);
+
+  double distanceTo(Offset p) {
+    final metric = path.computeMetrics().first;
+    var best = double.infinity;
+    for (var d = 0.0; d <= metric.length; d += 4) {
+      best = math.min(best, (metric.getTangentForOffset(d)!.position - p).distance);
+    }
+    return best;
+  }
+}
+
 class _EvidenceNote extends StatelessWidget {
-  const _EvidenceNote({required this.item, required this.pink, required this.rotation, required this.selected, this.onTap});
+  const _EvidenceNote({super.key, required this.item, required this.pink, required this.rotation, required this.selected, this.onTap});
 
   final EvidenceItem item;
   final bool pink;
@@ -125,8 +228,10 @@ class _EvidenceNote extends StatelessWidget {
       label: '證據便利貼 ${item.name}',
       child: GestureDetector(
         onTap: onTap,
-        child: Transform.rotate(
-          angle: rotation,
+        child: Transform(
+          alignment: Alignment.center,
+          // 選取時稍微放大，加上紅框，看得出正在連哪一張
+          transform: Matrix4.rotationZ(rotation)..scaleByDouble(selected ? 1.08 : 1, selected ? 1.08 : 1, 1, 1),
           child: Container(
             width: CorkBoard._noteW,
             height: CorkBoard._noteH,
@@ -160,7 +265,7 @@ class _EvidenceNote extends StatelessWidget {
 class _StringPainter extends CustomPainter {
   _StringPainter(this.lines);
 
-  final List<(Offset, Offset)> lines;
+  final List<_BoardLine> lines;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -174,15 +279,12 @@ class _StringPainter extends CustomPainter {
       ..strokeWidth = 2.4
       ..style = PaintingStyle.stroke;
     final pin = Paint()..color = AppColors.stamp;
-    for (final (a, b) in lines) {
-      final mid = Offset((a.dx + b.dx) / 2, (a.dy + b.dy) / 2 + 18); // 紅線微微下垂
-      final path = Path()
-        ..moveTo(a.dx, a.dy)
-        ..quadraticBezierTo(mid.dx, mid.dy, b.dx, b.dy);
+    for (final line in lines) {
+      final path = line.path;
       canvas.drawPath(path.shift(const Offset(1.5, 2)), shadow);
       canvas.drawPath(path, string);
-      canvas.drawCircle(a, 4, pin);
-      canvas.drawCircle(b, 4, pin);
+      canvas.drawCircle(line.from, 4, pin);
+      canvas.drawCircle(line.to, 4, pin);
     }
   }
 

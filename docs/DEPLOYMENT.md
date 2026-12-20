@@ -88,9 +88,19 @@ docker exec truth-files-db rm /tmp/restore.sql
 ```
 2026-12-15 已實測：把備份還原到一個全新的 MySQL 容器，交通事故 403,393 筆、案件 TF-001／TF-002、查證題 3 題都完整。
 
+## 排行榜示範資料
+```powershell
+powershell -ExecutionPolicy Bypass -File deploy\demo-data.ps1           # 新增 46 位示範玩家（重複執行不會重複）
+powershell -ExecutionPolicy Bypass -File deploy\demo-data.ps1 -Remove   # 全部移除
+```
+只會動到 `users.is_demo = TRUE` 的帳號，執行前後會自動核對真實玩家與交通事故筆數。示範玩家不是真人，報告中請註明「排行榜含示範資料」。空資料庫不會自動建立示範玩家。
+
+## 升級既有資料庫（Phase 11）
+已有資料卷時，新的資料表不會自動建立。先備份，再依序執行 `database/migrations/V11_01`、`V11_02`、`V11_03` 與 `database/seed_locked_cases.sql`，最後用 `start.ps1` 重新建置。
+
 ## 在另一台電腦從零開始
 1. 安裝 Docker Desktop，`git clone` 專案，複製 `.env.example` 為 `.env` 並填入強密碼與 Gemini Key。
-2. 執行 `deploy\start.ps1`。資料卷是空的，MySQL 會自動執行 `schema.sql`、`seed_tf001.sql`、`seed_tf002.sql`（兩個案件都會建立）。
+2. 執行 `deploy\start.ps1`。資料卷是空的，MySQL 會自動執行 `schema.sql`、`seed_tf001.sql`、`seed_tf002.sql`、`seed_locked_cases.sql`（兩個可玩案件與 6 個封存檔案都會建立）。
 3. **交通事故資料不會自動匯入**（原始檔約數百 MB，不放在 Git）。兩種方式擇一：
    - 用備份還原（見上節），最快。
    - 依 [DATA_SOURCES.md](DATA_SOURCES.md) 與 `data-pipeline/README.md` 下載警政署開放資料並匯入（需要 Python）。

@@ -147,9 +147,12 @@ public class ProgressService {
 
     /** 取得屬於此玩家的進度；他人的進度一律回 404，不透露是否存在。 */
     UserCaseProgress owned(Long userId, Long progressId, boolean forUpdate) {
-        return (forUpdate ? progressRepo.findByIdForUpdate(progressId) : progressRepo.findById(progressId))
-                .filter(p -> p.getUserId().equals(userId))
-                .orElseThrow(() -> ApiException.notFound("找不到遊戲進度"));
+        UserCaseProgress progress =
+                (forUpdate ? progressRepo.findByIdForUpdate(progressId) : progressRepo.findById(progressId))
+                        .filter(p -> p.getUserId().equals(userId))
+                        .orElseThrow(() -> ApiException.notFound("找不到遊戲進度"));
+        caseService.rejectLocked(progress.getCaseId()); // 封存案件無法開案，這裡是第二層保護
+        return progress;
     }
 
     static void requireInProgress(UserCaseProgress p) {

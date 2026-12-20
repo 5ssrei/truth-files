@@ -72,23 +72,26 @@ class DeskNavRail extends StatelessWidget {
       ),
       child: SafeArea(
         right: false,
-        child: Column(
-          children: [
-            const SizedBox(height: 20),
-            Text('TRUTH\nFILES',
-                textAlign: TextAlign.center,
-                style: AppFonts.typewriter(const TextStyle(color: AppColors.gold, fontSize: 15, height: 1.1))),
-            const SizedBox(height: 24),
-            for (var i = 0; i < deskDestinations.length; i++)
-              SizedBox(
-                height: 76,
-                child: _NavItem(
-                  destination: deskDestinations[i],
-                  selected: i == selectedIndex,
-                  onTap: () => onSelected(i),
+        // 手機橫放時寬度也會用左側導覽欄，但高度不足以放下全部項目，所以要能捲動
+        child: SingleChildScrollView(
+          child: Column(
+            children: [
+              const SizedBox(height: 20),
+              Text('TRUTH\nFILES',
+                  textAlign: TextAlign.center,
+                  style: AppFonts.typewriter(const TextStyle(color: AppColors.gold, fontSize: 15, height: 1.1))),
+              const SizedBox(height: 24),
+              for (var i = 0; i < deskDestinations.length; i++)
+                SizedBox(
+                  height: 76,
+                  child: _NavItem(
+                    destination: deskDestinations[i],
+                    selected: i == selectedIndex,
+                    onTap: () => onSelected(i),
+                  ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
       ),
     );

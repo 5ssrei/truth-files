@@ -6,6 +6,7 @@ import '../../models/police_db_models.dart';
 import '../../state/game_controller.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_fonts.dart';
+import '../../theme/paper_field_style.dart';
 import '../../widgets/buttons.dart';
 import '../../widgets/paper_card.dart';
 import '../../widgets/sticky_note.dart';
@@ -134,9 +135,10 @@ class _CheckCardState extends State<_CheckCard> {
                           initialValue: _choice,
                           isExpanded: true,
                           menuMaxHeight: 360,
-                          decoration: const InputDecoration(
-                              labelText: '選擇肇因', isDense: true, filled: true, fillColor: AppColors.photoFrame,
-                              border: OutlineInputBorder()),
+                          style: PaperFieldStyle.input,
+                          dropdownColor: PaperFieldStyle.fill,
+                          iconEnabledColor: AppColors.inkMuted,
+                          decoration: PaperFieldStyle.decoration(label: '選擇肇因'),
                           items: [
                             for (final o in c.choices ?? const <String>[])
                               DropdownMenuItem(value: o, child: Text(o, overflow: TextOverflow.ellipsis)),
@@ -148,13 +150,11 @@ class _CheckCardState extends State<_CheckCard> {
                           controller: _text,
                           enabled: widget.enabled,
                           keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                          decoration: InputDecoration(
-                            labelText: c.answerType == 'PERCENT' ? '百分比（小數一位）' : '件數（整數）',
-                            suffixText: c.answerType == 'PERCENT' ? '%' : '件',
-                            isDense: true,
-                            filled: true,
-                            fillColor: AppColors.photoFrame,
-                            border: const OutlineInputBorder(),
+                          style: PaperFieldStyle.input,
+                          cursorColor: AppColors.red,
+                          decoration: PaperFieldStyle.decoration(
+                            label: c.answerType == 'PERCENT' ? '百分比（小數一位）' : '件數（整數）',
+                            suffix: c.answerType == 'PERCENT' ? '%' : '件',
                           ),
                           onSubmitted: (_) => _submit(),
                         ),

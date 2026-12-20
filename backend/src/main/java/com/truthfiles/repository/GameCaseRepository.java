@@ -9,5 +9,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 public interface GameCaseRepository extends JpaRepository<GameCase, Long> {
     List<GameCase> findByStatusOrderByDifficultyAscIdAsc(CaseStatus status);
 
+    List<GameCase> findByStatusOrderByCaseCodeAsc(CaseStatus status);
+
     Optional<GameCase> findByIdAndStatus(Long id, CaseStatus status);
 }

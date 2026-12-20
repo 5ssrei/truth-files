@@ -12,6 +12,13 @@ class FakeBackend {
   bool offline = false;
   bool statsDown = false;
 
+  /// 案件列表中的封存檔案數量（TF-003 起）。
+  int lockedCases = 0;
+
+  // ---- 線索牆紅線（存在後端）----
+  final boardLinks = <(int, int)>{};
+  bool boardLinksDown = false;
+
   // ---- 警政資料庫與查證任務（測試用的假數字，不是真實資料）----
   int caseDataChecks = 0;
   bool policeDbLimited = false;
@@ -150,7 +157,10 @@ class FakeBackend {
           case ('GET', '/cases'):
             return _json([
               {'caseId': 1, 'caseCode': 'TF-001', 'title': '雨夜畫廊', 'summary': '館長在閉館後身亡。',
-               'location': '台北', 'difficulty': 2, 'maxScore': 1000},
+               'location': '台北', 'difficulty': 2, 'maxScore': 1000, 'status': 'PUBLISHED'},
+              for (var i = 0; i < lockedCases; i++)
+                {'caseId': 3 + i, 'caseCode': 'TF-00${3 + i}', 'title': '封存案件${3 + i}', 'summary': '封存摘要${3 + i}',
+                 'location': null, 'difficulty': 2, 'maxScore': null, 'status': 'LOCKED'},
             ]);
           case ('GET', '/cases/1'):
             return _json({'caseId': 1, 'caseCode': 'TF-001', 'title': '雨夜畫廊', 'summary': '館長在閉館後身亡。',
@@ -300,6 +310,18 @@ class FakeBackend {
               'completed': solvedChecks.length, 'total': 3,
               'message': correct ? '查證成功！已解鎖新證據。' : '和警政資料不符，請再查一次。',
             });
+          case ('GET', '/progress/1/board-links'):
+            return _json([for (final (e, s) in boardLinks) {'caseEvidenceId': e, 'caseSuspectId': s}]);
+          case ('PUT' || 'DELETE', final p) when p.startsWith('/progress/1/board-links/'):
+            if (boardLinksDown) return _error(500, '伺服器錯誤');
+            final ids = p.split('/').skip(4).map(int.parse).toList();
+            if (req.method == 'PUT') {
+              if (!collected.contains(ids[0])) return _error(400, '只能連接已取得的證據');
+              boardLinks.add((ids[0], ids[1]));
+            } else {
+              boardLinks.remove((ids[0], ids[1]));
+            }
+            return http.Response('', 204);
           case ('GET', '/stats/traffic'):
             if (statsDown) return _error(500, '統計暫時無法使用');
             return _json(trafficStats);

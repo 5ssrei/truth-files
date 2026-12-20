@@ -20,6 +20,9 @@ public class ApiException extends RuntimeException {
 
     public static ApiException conflict(String message) { return new ApiException(HttpStatus.CONFLICT, message); }
 
+    /** 423：封存案件不能查看內容或遊玩。 */
+    public static ApiException locked(String message) { return new ApiException(HttpStatus.LOCKED, message); }
+
     public static ApiException unauthorized(String message) {
         return new ApiException(HttpStatus.UNAUTHORIZED, message);
     }

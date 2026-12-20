@@ -13,6 +13,7 @@ DROP TABLE IF EXISTS case_data_checks;
 DROP TABLE IF EXISTS dialogue_messages;
 DROP TABLE IF EXISTS dialogue_sessions;
 DROP TABLE IF EXISTS investigation_logs;
+DROP TABLE IF EXISTS user_board_links;
 DROP TABLE IF EXISTS user_evidence;
 DROP TABLE IF EXISTS user_case_progress;
 DROP TABLE IF EXISTS case_solutions;
@@ -37,6 +38,7 @@ CREATE TABLE users (
   password_hash  VARCHAR(100) NOT NULL COMMENT 'BCrypt',
   display_name   VARCHAR(50)  NOT NULL,
   role           ENUM('PLAYER','ADMIN') NOT NULL DEFAULT 'PLAYER',
+  is_demo        BOOLEAN NOT NULL DEFAULT FALSE COMMENT 'TRUE＝示範玩家（database/demo_leaderboard.sql 建立，不是真人，無法登入）',
   created_at     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   last_login_at  DATETIME NULL,
   PRIMARY KEY (user_id),
@@ -56,7 +58,8 @@ CREATE TABLE cases (
   location    VARCHAR(100) NULL,
   difficulty  TINYINT UNSIGNED NOT NULL DEFAULT 1,
   max_score   INT UNSIGNED NOT NULL DEFAULT 1000,
-  status      ENUM('DRAFT','PUBLISHED','ARCHIVED') NOT NULL DEFAULT 'DRAFT',
+  status      ENUM('DRAFT','PUBLISHED','ARCHIVED','LOCKED') NOT NULL DEFAULT 'DRAFT'
+              COMMENT 'LOCKED＝封存檔案：列表只顯示公開資訊，不能開案',
   created_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (case_id),
   UNIQUE KEY uk_cases_code (case_code),
@@ -203,6 +206,20 @@ CREATE TABLE user_evidence (
   KEY idx_ue_case_evidence (case_evidence_id),
   CONSTRAINT fk_ue_progress FOREIGN KEY (progress_id)      REFERENCES user_case_progress(progress_id) ON DELETE CASCADE,
   CONSTRAINT fk_ue_ce       FOREIGN KEY (case_evidence_id) REFERENCES case_evidence(case_evidence_id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- 線索牆紅線（Phase 11）：玩家自己的推理連線，一張證據可連多位嫌疑犯，不影響計分
+CREATE TABLE user_board_links (
+  progress_id      BIGINT UNSIGNED NOT NULL,
+  case_evidence_id BIGINT UNSIGNED NOT NULL,
+  case_suspect_id  BIGINT UNSIGNED NOT NULL,
+  created_at       DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (progress_id, case_evidence_id, case_suspect_id),
+  KEY idx_ubl_suspect (case_suspect_id),
+  -- 參照 user_evidence：只有「玩家已取得」的證據才能連線
+  CONSTRAINT fk_ubl_evidence FOREIGN KEY (progress_id, case_evidence_id)
+    REFERENCES user_evidence(progress_id, case_evidence_id) ON DELETE CASCADE,
+  CONSTRAINT fk_ubl_suspect  FOREIGN KEY (case_suspect_id) REFERENCES case_suspects(case_suspect_id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- 警政資料庫查證任務（Phase 9）：答案不存在資料庫，送出時依 query_spec 即時從 open_traffic_accidents 計算。

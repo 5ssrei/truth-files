@@ -36,6 +36,10 @@ class ApiClient {
 
   Future<dynamic> post(String path, [Object? body]) => _send('POST', path, body);
 
+  Future<dynamic> put(String path, [Object? body]) => _send('PUT', path, body);
+
+  Future<dynamic> delete(String path) => _send('DELETE', path);
+
   Future<dynamic> _send(String method, String path, [Object? body]) async {
     final uri = Uri.parse('$baseUrl$path');
     final request = http.Request(method, uri)

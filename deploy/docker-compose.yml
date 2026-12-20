@@ -32,6 +32,7 @@ services:
       - ../database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
       - ../database/seed_tf001.sql:/docker-entrypoint-initdb.d/02-seed-tf001.sql:ro
       - ../database/seed_tf002.sql:/docker-entrypoint-initdb.d/03-seed-tf002.sql:ro
+      - ../database/seed_locked_cases.sql:/docker-entrypoint-initdb.d/04-seed-locked-cases.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
       interval: 5s

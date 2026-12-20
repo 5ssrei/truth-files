@@ -12,6 +12,7 @@ import com.truthfiles.repository.CaseEvidenceRepository;
 import com.truthfiles.repository.CaseSuspectRepository;
 import com.truthfiles.repository.GameCaseRepository;
 import java.util.List;
+import java.util.stream.Stream;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -32,11 +33,15 @@ public class CaseService {
         this.dataChecks = dataChecks;
     }
 
-    public List<CaseSummaryDto> listPublished() {
-        return cases.findByStatusOrderByDifficultyAscIdAsc(CaseStatus.PUBLISHED).stream()
+    /** 案件列表：可遊玩的案件在前，封存檔案（只有公開摘要）依編號排在後面。 */
+    public List<CaseSummaryDto> list() {
+        var published = cases.findByStatusOrderByDifficultyAscIdAsc(CaseStatus.PUBLISHED).stream()
                 .map(c -> new CaseSummaryDto(c.getId(), c.getCaseCode(), c.getTitle(), c.getSummary(),
-                        c.getLocation(), c.getDifficulty(), c.getMaxScore()))
-                .toList();
+                        c.getLocation(), c.getDifficulty(), c.getMaxScore(), c.getStatus()));
+        var locked = cases.findByStatusOrderByCaseCodeAsc(CaseStatus.LOCKED).stream()
+                .map(c -> new CaseSummaryDto(c.getId(), c.getCaseCode(), c.getTitle(), c.getSummary(),
+                        null, c.getDifficulty(), null, c.getStatus()));
+        return Stream.concat(published, locked).toList();
     }
 
     public CaseDetailDto detail(Long caseId) {
@@ -55,7 +60,15 @@ public class CaseService {
         return caseEvidence.findLocations(caseId);
     }
 
+    /** 封存檔案一律回 423，不提供任何內容。 */
+    public void rejectLocked(Long caseId) {
+        if (cases.findByIdAndStatus(caseId, CaseStatus.LOCKED).isPresent()) {
+            throw ApiException.locked("此檔案尚未解密");
+        }
+    }
+
     GameCase requirePublished(Long caseId) {
+        rejectLocked(caseId);
         return cases.findByIdAndStatus(caseId, CaseStatus.PUBLISHED)
                 .orElseThrow(() -> ApiException.notFound("找不到案件"));
     }

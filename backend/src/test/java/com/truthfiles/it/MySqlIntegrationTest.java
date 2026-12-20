@@ -2,6 +2,7 @@ package com.truthfiles.it;
 
 import java.nio.file.Path;
 import java.sql.Connection;
+import java.util.Map;
 import javax.sql.DataSource;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -29,7 +30,10 @@ public abstract class MySqlIntegrationTest {
 
     static final MySQLContainer MYSQL = new MySQLContainer(DockerImageName.parse("mysql:8.4"))
             .withDatabaseName("truth_files")
-            .withCommand("--character-set-server=utf8mb4", "--collation-server=utf8mb4_0900_ai_ci");
+            // 拋棄式資料庫：資料放記憶體、不等磁碟同步，重建資料表才不會拖慢每個測試（不影響 SQL 與交易行為）
+            .withTmpFs(Map.of("/var/lib/mysql", "rw"))
+            .withCommand("--character-set-server=utf8mb4", "--collation-server=utf8mb4_0900_ai_ci",
+                    "--skip-log-bin", "--innodb-flush-log-at-trx-commit=0");
 
     @DynamicPropertySource
     static void props(DynamicPropertyRegistry r) {

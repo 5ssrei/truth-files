@@ -12,9 +12,11 @@ import org.springframework.transaction.annotation.Transactional;
 public class LeaderboardService {
 
     private final LeaderboardRepository repo;
+    private final CaseService cases;
 
-    public LeaderboardService(LeaderboardRepository repo) {
+    public LeaderboardService(LeaderboardRepository repo, CaseService cases) {
         this.repo = repo;
+        this.cases = cases;
     }
 
     public List<LeaderboardEntryDto> global(int limit) {
@@ -22,6 +24,7 @@ public class LeaderboardService {
     }
 
     public List<CaseLeaderboardEntryDto> forCase(long caseId, int limit) {
+        cases.rejectLocked(caseId);
         return repo.forCase(caseId, clamp(limit));
     }
 

@@ -7,6 +7,8 @@ class AppColors {
   static const paper = Color(0xFFF1E6C8);
   static const paperShade = Color(0xFFE2D3AA);
   static const ink = Color(0xFF2B2118);
+  /// 輸入欄文字（查證答案、警政資料庫條件）。
+  static const fieldInk = Color(0xFF1D2433);
   static const inkMuted = Color(0xFF6B5B45);
   static const red = Color(0xFF8C2A1E);
   static const stamp = Color(0xFFB3261E);

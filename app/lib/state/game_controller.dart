@@ -31,8 +31,10 @@ class GameController extends ChangeNotifier {
   List<EvidenceItem> inventory = [];
   List<Hint> hints = [];
 
-  /// 線索牆連線（目前只存在記憶體，離開案件後重置）。
-  final Set<BoardLink> links = {};
+  /// 線索牆連線（存在後端，重新整理或換裝置後仍在）。
+  Set<BoardLink> links = {};
+  Future<void> _linkQueue = Future.value();
+  bool _disposed = false;
 
   bool loading = true;
   bool busy = false;
@@ -61,9 +63,10 @@ class GameController extends ChangeNotifier {
       locations = results[2] as List<LocationInfo>;
       progress = results[3] as Progress;
       final pid = progress!.progressId;
-      final more = await Future.wait([_gameApi.inventory(pid), _gameApi.usedHints(pid)]);
+      final more = await Future.wait([_gameApi.inventory(pid), _gameApi.usedHints(pid), _gameApi.boardLinks(pid)]);
       inventory = more[0] as List<EvidenceItem>;
       hints = more[1] as List<Hint>;
+      links = more[2] as Set<BoardLink>;
       if ((detail?.dataChecks ?? 0) > 0 && _policeDbApi != null) {
         dataChecks = await _policeDbApi.dataChecks(pid);
       }
@@ -125,10 +128,30 @@ class GameController extends ChangeNotifier {
 
   Future<AnalysisResult> analyze(List<int> caseEvidenceIds) => _gameApi.analyze(progress!.progressId, caseEvidenceIds);
 
-  void toggleLink(int evidenceId, int suspectId) {
-    final link = (evidenceId: evidenceId, suspectId: suspectId);
-    if (!links.remove(link)) links.add(link);
-    notifyListeners();
+  /// 新增或移除一條紅線。畫面立刻更新；儲存失敗時還原並丟出 [ApiException]。
+  Future<void> toggleLink(BoardLink link) async {
+    final linked = !links.contains(link);
+    _setLink(link, linked);
+    // 依點擊順序逐一送出，連續點同一條線時結果才會和畫面一致
+    final saved = _linkQueue.then((_) => _gameApi.setBoardLink(progress!.progressId, link, linked: linked));
+    _linkQueue = saved.catchError((Object _) {});
+    try {
+      await saved;
+    } catch (_) {
+      _setLink(link, !linked);
+      rethrow;
+    }
+  }
+
+  void _setLink(BoardLink link, bool linked) {
+    links = linked ? {...links, link} : links.difference({link});
+    if (!_disposed) notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
   }
 
   Future<T> _busy<T>(Future<T> Function() action) async {

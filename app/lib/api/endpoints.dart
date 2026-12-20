@@ -38,7 +38,7 @@ class CaseApi {
       [for (final j in await _api.get('/cases/$caseId/suspects') as List) Suspect.fromJson(j as Map<String, dynamic>)];
 
   Future<List<LeaderboardEntry>> leaderboard() async =>
-      [for (final j in await _api.get('/leaderboard') as List) LeaderboardEntry.fromJson(j as Map<String, dynamic>)];
+      [for (final j in await _api.get('/leaderboard?limit=100') as List) LeaderboardEntry.fromJson(j as Map<String, dynamic>)];
 
   /// 警政署交通事故公開資料統計（含來源與顯名聲明，不需登入）。
   Future<TrafficStats> trafficStats() async =>
@@ -84,6 +84,18 @@ class GameApi {
 
   Future<List<CaseRankEntry>> caseLeaderboard(int caseId) async =>
       [for (final j in await _api.get('/leaderboard?caseId=$caseId&limit=10') as List) CaseRankEntry.fromJson(j as Map<String, dynamic>)];
+
+  // ---- 線索牆紅線 ----
+
+  Future<Set<BoardLink>> boardLinks(int progressId) async => {
+        for (final j in await _api.get('/progress/$progressId/board-links') as List)
+          (evidenceId: (j['caseEvidenceId'] as num).toInt(), suspectId: (j['caseSuspectId'] as num).toInt()),
+      };
+
+  Future<void> setBoardLink(int progressId, BoardLink link, {required bool linked}) async {
+    final path = '/progress/$progressId/board-links/${link.evidenceId}/${link.suspectId}';
+    linked ? await _api.put(path) : await _api.delete(path);
+  }
 
   // ---- AI（Phase 6）：AI 只在後端呼叫，APP 不持有任何 AI Key ----
 

@@ -30,7 +30,7 @@ truth-files/
 | 要求 | 對應 |
 |---|---|
 | 手機／平板 APP | Flutter 響應式介面 |
-| 關聯式資料庫 | MySQL 8，17 張資料表（見 docs/ERD.md） |
+| 關聯式資料庫 | MySQL 8，20 張資料表（見 docs/ERD.md） |
 | 網路連線版 | APP ⇄ REST API ⇄ MySQL |
 | AI 功能 | 嫌疑犯對話、證據矛盾分析、偵探提示 |
 | 20 萬筆公開資料 | 警政署 A1／A2 → `open_traffic_accidents` |
@@ -51,6 +51,11 @@ powershell -ExecutionPolicy Bypass -File deploy\start.ps1
 - 電腦開 `http://localhost:8088`；同一個 Wi-Fi 的平板開畫面上印出的 `http://<電腦 IP>:8088`（防火牆設定見 DEPLOYMENT.md）。
 - 停止：`deploy\stop.ps1`（資料保留；**不要**用 `docker compose down -v`）。
 - 換密碼、備份還原、匯入交通事故資料：見 [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)；玩法見 [docs/USER_GUIDE.md](docs/USER_GUIDE.md)。
+
+## 排行榜含示範資料
+排行榜中有 46 位**示範玩家**（`users.is_demo = TRUE`，帳號 `demo_01`～`demo_46`），是為了展示名次而建立，**不是真人，也不是真實遊玩紀錄**；帳號無法登入。分數依遊戲的計分公式算出。報告引用排行榜時請註明「排行榜含示範資料」。
+- 新增：`powershell -ExecutionPolicy Bypass -File deploy\demo-data.ps1`
+- 移除：`powershell -ExecutionPolicy Bypass -File deploy\demo-data.ps1 -Remove`（不影響真實玩家與交通事故資料）
 
 ## 文件
 - [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md)
